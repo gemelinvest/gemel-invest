@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<title>מה בוצע מול דרישות הסייבר — ONYX CRM</title>
+<style>
+  @font-face {
+    font-family: "Noto Hebrew";
+    src: url("file:///usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf");
+    font-weight: 400;
+  }
+  @font-face {
+    font-family: "Noto Hebrew";
+    src: url("file:///usr/share/fonts/truetype/noto/NotoSansHebrew-Bold.ttf");
+    font-weight: 700;
+  }
+  @page { size: A4; margin: 13mm 13mm 14mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Noto Hebrew", "Noto Sans Hebrew", sans-serif;
+    color: #1c2430;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #f4f7fb;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border-bottom: 2px solid #1e3a5f;
+  }
+  header img { width: 78px; height: auto; display: block; }
+  header h1 {
+    margin: 0 0 2px;
+    font-size: 19px;
+    font-weight: 700;
+    color: #1e3a5f;
+  }
+  header p { margin: 0; font-size: 11px; color: #4a5b70; }
+  .lead { margin: 0 0 8px; }
+  h2 {
+    margin: 13px 0 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e3a5f;
+    border-bottom: 1px solid #d5deea;
+    padding-bottom: 2px;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .section-note {
+    margin: 0 0 6px;
+    color: #3d4b5c;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  th, td {
+    border-bottom: 1px solid #e2e8f0;
+    padding: 6px 5px;
+    vertical-align: top;
+    text-align: right;
+  }
+  th {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #1e3a5f;
+    border-bottom: 1.5px solid #1e3a5f;
+  }
+  td.id { width: 12%; white-space: nowrap; font-weight: 700; color: #1e3a5f; }
+  td.state { width: 20%; font-weight: 700; }
+  .done { color: #146c43; }
+  .part { color: #8a5a00; }
+  .open { color: #9b2c2c; }
+  .why {
+    display: block;
+    margin-top: 3px;
+    font-weight: 400;
+    color: #3d4b5c;
+    font-size: 10.5px;
+  }
+  .why b { color: #1e3a5f; font-weight: 700; }
+  footer {
+    margin-top: 12px;
+    padding-top: 6px;
+    border-top: 1px solid #d5deea;
+    font-size: 10px;
+    color: #5c6b7c;
+  }
+</style>
+</head>
+<body>
+<header>
+  <img src="./onyx-report-logo.png" alt="ONYX CRM"/>
+  <div>
+    <h1>מה בוצע מול דרישות הסייבר</h1>
+    <p>ONYX CRM · 29 בנובמבר 2026</p>
+  </div>
+</header>
+
+<p class="lead">הדוח מול שני המסמכים של Secure All Bugs. מבדק החוסן מ־25 בנובמבר 2026, ממצאים F-01 עד F-15. סקר הסיכונים מ־24 בנובמבר 2026, ממצאים 1 עד 10. «טופל לפי בדיקת החברה» הוא הסימון שבדוח המבדק. «נסגר אצלנו» הוא שינוי שבוצע אחרי המסמכים, והחברה לא בדקה אותו מחדש.</p>
+
+<h2>מבדק החוסן · קריטי</h2>
+<p class="section-note">חמישה הממצאים סומנו טופל בבדיקה החוזרת של החברה. לא נוסף שינוי אחרי תאריך הדוח.</p>
+<table>
+  <thead>
+    <tr><th>מזהה</th><th>הדרישה</th><th>מצב</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="id">F-01</td>
+      <td>לסגור צפייה בטבלאות בלי הרשאות.</td>
+      <td class="state done">טופל לפי בדיקת החברה</td>
+    </tr>
+    <tr>
+      <td class="id">F-02</td>
+      <td>לסגור דריסת נתונים והעלאת הרשאות בלי אימות.</td>
+      <td class="state done">טופל לפי בדיקת החברה</td>
+    </tr>
+    <tr>
+      <td class="id">F-03</td>
+      <td>לסגור גישה לאחסון הקבצים בלי אימות ובלי הפרדת הרשאות.</td>
+      <td class="state done">טופל לפי בדיקת החברה</td>
+    </tr>
+    <tr>
+      <td class="id">F-04</td>
+      <td>לסגור קריאה של פרטי מנהל וסודות אימות בלי כניסה.</td>
+      <td class="state done">טופל לפי בדיקת החברה</td>
+    </tr>
+    <tr>
+      <td class="id">F-05</td>
+      <td>לסגור מעקב בזמן אמת ושליחת הודעות בלי התחברות.</td>
+      <td class="state done">טופל לפי בדיקת החברה</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>מבדק החוסן · גבוה</h2>
+<table>
+  <thead>
+    <tr><th>מזהה</th><th>הדרישה ומה בוצע</th><th>מצב</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="id">F-06</td>
+      <td>
+        למחוק מיד כל קוד אבטחה שמור, להחליף את מספר הכרטיס באסימון של ספק סליקה, ולהוציא שדות כרטיס גולמיים מטבלת ההצעות.
+        <span class="why"><b>מה בוצע.</b> שמירה חדשה לא כותבת קוד אבטחה. רצו מנות מחיקה של קודים ישנים, ואין תיעוד שהמחיקה הסתיימה. מספר הכרטיס לא הוחלף באסימון.</span>
+        <span class="why"><b>שיקול.</b> ממתינים לתשובה מטל, איש הסייבר, אם השארת אמצעי התשלום על טפסי ההצעה תקינה או לא.</span>
+      </td>
+      <td class="state part">חלקי</td>
+    </tr>
+    <tr>
+      <td class="id">F-07</td>
+      <td>
+        להוריד מהאתר את הקובץ הציבורי עם תעודות זהות ונתוני ביטוח.
+        <span class="why"><b>מה בוצע.</b> נוסף מסלול ששומר עותק במערכת כשמנהל פותח את הדוח. הקובץ עדיין באתר.</span>
+        <span class="why"><b>שיקול.</b> המסך עדיין נבנה מהקובץ כשאין עותק במסד. מחיקה לפני אישור שהעותק נשמר מרוקנת את הדוח.</span>
+      </td>
+      <td class="state part">חלקי</td>
+    </tr>
+    <tr>
+      <td class="id">F-08</td>
+      <td>
+        להחליף קוד קבוע באימות סשן. הדוח מציין שלוש פונקציות, ונותן שתי כתובות: gi-daily-sales-mail ו־gi-assistant-realtime.
+        <span class="why"><b>מה בוצע.</b> שתי הפונקציות האלה אינן בקוד המערכת מ־7 בנובמבר 2026. לא נבדק אם עותק עדיין פעיל בשרת, ולא בוצע מעבר לאימות סשן.</span>
+        <span class="why"><b>שיקול.</b> בלי הבדיקה הזו אי אפשר לסמן את הדרישה כסגורה.</span>
+      </td>
+      <td class="state open">עוד לא</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>מבדק החוסן · בינוני</h2>
+<table>
+  <thead>
+    <tr><th>מזהה</th><th>הדרישה ומה בוצע</th><th>מצב</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="id">F-09</td>
+      <td>אותה הודעת כשל ואותו זמן תגובה לשם חסר ולקוד שגוי. פונקציית הכניסה במסד מחזירה אותה תשובה וממתינה אותו זמן. המסך מציג אותו משפט. פונקציית קוד המייל עלתה לשרת.</td>
+      <td class="state done">נסגר אצלנו</td>
+    </tr>
+    <tr>
+      <td class="id">F-10</td>
+      <td>
+        שסוכן ישלוף רק את הרשומה שלו, לא את רשימת כל הסוכנים.
+        <span class="why"><b>מה בוצע.</b> הרשימה לא הוגבלה.</span>
+        <span class="why"><b>שיקול.</b> מסך הפגישות קורא לפונקציית הרשימה בלי סשן. סגירה עכשיו מרוקנת את הרשימה במסך הפתוח.</span>
+      </td>
+      <td class="state open">עוד לא</td>
+    </tr>
+    <tr>
+      <td class="id">F-11</td>
+      <td>
+        הגבלת קצב ונעילה בכניסה ובשחזור סיסמה.
+        <span class="why"><b>מה בוצע.</b> פונקציית הכניסה שהוחלפה במסד כוללת נעילה אחרי חמישה ניסיונות שגויים. בפונקציית המייל יש תקרה של חמישה קודים בשעה, והפונקציה עלתה לשרת. לשחזור הסיסמה לא נוספה הגבלת קצב.</span>
+        <span class="why"><b>שיקול.</b> חלק שחזור הסיסמה עוד פתוח.</span>
+      </td>
+      <td class="state part">חלקי</td>
+    </tr>
+    <tr>
+      <td class="id">F-12</td>
+      <td>
+        להפסיק לפרסם את קוד המערכת ואת תצורת השרת במאגר פתוח.
+        <span class="why"><b>מה בוצע.</b> המאגר נשאר פתוח.</span>
+        <span class="why"><b>שיקול.</b> האתר עולה מהמאגר הזה. סגירה באמצע משמרת עלולה להוריד את האתר.</span>
+      </td>
+      <td class="state open">עוד לא</td>
+    </tr>
+    <tr>
+      <td class="id">F-13</td>
+      <td>
+        להוריד קבצים ציבוריים עם פרטי קשר של עובדים ושל חברות ביטוח.
+        <span class="why"><b>מה בוצע.</b> נוסף מסלול ששומר את אנשי הקשר במערכת כשמנהל פותח את המסך. הקבצים עדיין באתר.</span>
+        <span class="why"><b>שיקול.</b> הרשימה במחשב ובטלפון עדיין נטענת מהקובץ. מחיקה לפני שהרשימה המלאה נשמרה משאירה מסך חסר.</span>
+      </td>
+      <td class="state part">חלקי</td>
+    </tr>
+    <tr>
+      <td class="id">F-14</td>
+      <td>לא לשלוח שם וקוד בכתובת. טפסי הכניסה במחשב ובטלפון נשלחים ב־POST.</td>
+      <td class="state done">נסגר אצלנו</td>
+    </tr>
+    <tr>
+      <td class="id">F-15</td>
+      <td>
+        לצמצם הודעות שגיאה שחושפות את מבנה המסד.
+        <span class="why"><b>מה בוצע.</b> ההודעות לא צומצמו.</span>
+        <span class="why"><b>שיקול.</b> השינוי נוגע במסכים הפתוחים, ולא בוצע.</span>
+      </td>
+      <td class="state open">עוד לא</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>סקר הסיכונים</h2>
+<table>
+  <thead>
+    <tr><th>מזהה</th><th>הדרישה ומה בוצע</th><th>מצב</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="id">1 · גבוה</td>
+      <td>לבטל הרצת דוח המכירות בלי כניסה, ולהשאיר אותה לסוכן מחובר. במסד ההרצה בלי סשן נסגרה. נשארו postgres, authenticated ו־service_role. נציג מחובר פתח את הדוח והמסך נשאר תקין.</td>
+      <td class="state done">נסגר אצלנו</td>
+    </tr>
+    <tr>
+      <td class="id">2 · גבוה</td>
+      <td>
+        להקים סביבת פיתוח נפרדת וסביבת בדיקות לפני הייצור.
+        <span class="why"><b>מה בוצע.</b> לא הוקמה סביבה נפרדת.</span>
+        <span class="why"><b>שיקול.</b> הקמת סביבה חדשה לא נוגעת בנציגים. העברת המערכת החיה אליה לא בוצעה.</span>
+      </td>
+      <td class="state open">עוד לא</td>
+    </tr>
+    <tr>
+      <td class="id">3 · גבוה</td>
+      <td>
+        להציב חומת אש ליישום מול הכתובת, עם כללי חסימה והגבלת קצב על הכניסה ועל ממשקים ציבוריים.
+        <span class="why"><b>מה בוצע.</b> לא הוצב שירות כזה.</span>
+        <span class="why"><b>שיקול.</b> הפעלה חוסמת באמצע משמרת עלולה לחסום נציג מחובר.</span>
+      </td>
+      <td class="state open">עוד לא</td>
+    </tr>
+    <tr>
+      <td class="id">4 · בינוני</td>
+      <td>לבטל הרצה אנונימית של ניקוי הצ'אט. במסד ההרצה בלי סשן נסגרה. נציג מחובר נשאר עם הרצה. שליחת ההודעות לא שונתה.</td>
+      <td class="state done">נסגר אצלנו</td>
+    </tr>
+    <tr>
+      <td class="id">5 · בינוני</td>
+      <td>
+        לקבע search_path בכל פונקציית SECURITY DEFINER, ולצמצם הרצה אנונימית של פונקציות פנימיות. הדוח מנה 38 פונקציות.
+        <span class="why"><b>מה בוצע.</b> רצה קריאת מצב בלבד, והיא לא הושלמה. נתיב לא נקבע.</span>
+        <span class="why"><b>שיקול.</b> ברשימה יש את פונקציות הכניסה ופונקציות שרצות בשמירת תיק. שינוי באמצע משמרת עלול להפיל כניסה או שמירה.</span>
+      </td>
+      <td class="state open">עוד לא</td>
+    </tr>
+    <tr>
+      <td class="id">6 · בינוני</td>
+      <td>
+        נוהל סיום העסקה שכולל השבתת חשבון וביטול טוקן.
+        <span class="why"><b>מה בוצע.</b> לא נכתב נוהל ולא נוסף ביטול טוקן.</span>
+        <span class="why"><b>שיקול.</b> ביטול טוקנים באמצע משמרת מנתק נציגים שעובדים.</span>
+      </td>
+      <td class="state open">עוד לא</td>
+    </tr>
+    <tr>
+      <td class="id">7 · בינוני</td>
+      <td>
+        סקירת הרשאות תקופתית.
+        <span class="why"><b>מה בוצע.</b> לא הוקמה סקירה כזו.</span>
+        <span class="why"><b>שיקול.</b> זו דרישת נוהל, לא שינוי במסך הפתוח.</span>
+      </td>
+      <td class="state open">עוד לא</td>
+    </tr>
+    <tr>
+      <td class="id">8 · בינוני</td>
+      <td>
+        מדיניות להחלפה תקופתית של פרטי הזדהות.
+        <span class="why"><b>מה בוצע.</b> לא נקבעה מדיניות.</span>
+        <span class="why"><b>שיקול.</b> החלפת קודים באמצע משמרת נועלת כניסה.</span>
+      </td>
+      <td class="state open">עוד לא</td>
+    </tr>
+    <tr>
+      <td class="id">9 · בינוני</td>
+      <td>
+        תוכנית תגובה לאירוע.
+        <span class="why"><b>מה בוצע.</b> לא נכתבה תוכנית.</span>
+        <span class="why"><b>שיקול.</b> זו דרישת נוהל.</span>
+      </td>
+      <td class="state open">עוד לא</td>
+    </tr>
+    <tr>
+      <td class="id">10 · בינוני</td>
+      <td>
+        בדיקת סוג קובץ בצד השרת בהעלאה.
+        <span class="why"><b>מה בוצע.</b> לא נוספה בדיקה.</span>
+        <span class="why"><b>שיקול.</b> שינוי מסלול ההעלאה באמצע משמרת עלול לדחות קובץ שהנציג מעלה.</span>
+      </td>
+      <td class="state open">עוד לא</td>
+    </tr>
+  </tbody>
+</table>
+
+</body>
+</html>
