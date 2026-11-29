@@ -109,6 +109,8 @@
   // ===== /GI-WORKDAYS =======================================================
 
   const BUILD = "20261007-lead-dup-v1";
+  const GI_RELEASE_STAMP = "20261129-peer-michal-v1";
+  try { window.__GI_RELEASE_STAMP = GI_RELEASE_STAMP; } catch(_e) {}
   /* שם שמופיע בטפסי הצעה בשדות סוכן מטפל / סוכן הביטוח. לא שם הנציג שהגיש ולא נציג התפעול. */
   const GI_OFFICIAL_HANDLING_AGENT_NAME = "גרגורי יז'מסקי";
   try { window.GI_OFFICIAL_HANDLING_AGENT_NAME = GI_OFFICIAL_HANDLING_AGENT_NAME; } catch(_e) {}
@@ -24172,6 +24174,24 @@ UsersGateUI.init();
       const scheduledAt = scheduledRaw ? new Date(scheduledRaw).toISOString() : '';
       if(!newVersion){
         if(statusEl) statusEl.textContent = 'יש להזין מספר גרסה';
+        return;
+      }
+      if(statusEl){ statusEl.style.color = 'var(--muted)'; statusEl.textContent = 'בודק שהאתר החי כבר מגיש את הגרסה...'; }
+      let liveHasStamp = false;
+      try {
+        const liveUrl = new URL("./app.js", window.location.href);
+        liveUrl.searchParams.set("nocache", String(Date.now()));
+        const liveRes = await fetch(liveUrl.toString(), { cache: "reload", credentials: "same-origin" });
+        if(liveRes.ok){
+          const liveText = await liveRes.text();
+          liveHasStamp = liveText.includes('const GI_RELEASE_STAMP = "' + GI_RELEASE_STAMP + '"');
+        }
+      } catch(_liveErr) {}
+      if(!liveHasStamp){
+        if(statusEl){
+          statusEl.style.color = 'var(--danger, #e53)';
+          statusEl.textContent = 'האתר עדיין מתעדכן. פרסום הגרסה ייפתח כשהקבצים החדשים באוויר.';
+        }
         return;
       }
       if(statusEl){ statusEl.style.color = 'var(--muted)'; statusEl.textContent = 'שומר...'; }
@@ -71803,10 +71823,7 @@ const ClalRiskLifePdf = {
           loginAlreadyLogged: true,
           loginDetailText: "version_update"
         });
-        const view = safeTrim(snap.view);
-        if(view){
-          try { UI.goView(view); } catch(_e) {}
-        }
+        try { UI.goView("dashboard"); } catch(_e) {}
         clearVersionUpdateResume();
         try { window.dispatchEvent(new CustomEvent("gi:app-login-ready", { detail:{ source:"version-update-resume" } })); } catch(_e) {}
         stripVersionUpdateNocacheQuery();
@@ -71822,8 +71839,7 @@ const ClalRiskLifePdf = {
         try { UI.renderAuthPill(); } catch(_e) {}
         try { void AttendanceClock.onAuthenticated(); } catch(_e) {}
         try { window.dispatchEvent(new CustomEvent("gi:app-login-ready", { detail:{ source:"version-update-resume" } })); } catch(_e) {}
-        const view = safeTrim(snap.view) || "settings";
-        try { UI.goView(view); } catch(_e) {}
+        try { UI.goView("dashboard"); } catch(_e) {}
         clearVersionUpdateResume();
         stripVersionUpdateNocacheQuery();
         return true;
@@ -109589,18 +109605,25 @@ ${inner}
       localStorage.setItem(GI_VC_PENDING_KEY, JSON.stringify({
         ver: String(ver || "").trim(),
         publishedAt: String(publishedAt || "").trim(),
+        stamp: String(window.__GI_RELEASE_STAMP || "").trim(),
         ts: Date.now()
       }));
     } catch(_e) {}
   }
 
-  // Pending is written only by «עדכן». This script running means the refreshed
-  // copy loaded, so the acknowledgement sticks for later entries. A reload
-  // that still served an older file does not have this commit and will ask again.
+  // Pending is written only by «עדכן». Acknowledge only when the reloaded
+  // page carries the same file stamp. An older file drops the pending mark
+  // so the popup can show again.
   function commitPendingAcknowledgement(){
     let pending = null;
     try { pending = JSON.parse(localStorage.getItem(GI_VC_PENDING_KEY) || "null"); } catch(_e) {}
     if(!pending || !pending.ver) return;
+    const wanted = String(pending.stamp || "").trim();
+    const live = String(window.__GI_RELEASE_STAMP || "").trim();
+    if(wanted && live && wanted !== live){
+      try { localStorage.removeItem(GI_VC_PENDING_KEY); } catch(_e) {}
+      return;
+    }
     markAssetEpochApplied();
     setAcknowledgedVersion(pending.ver, pending.publishedAt || "");
     try { localStorage.removeItem(GI_VC_PENDING_KEY); } catch(_e) {}
