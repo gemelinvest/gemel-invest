@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<title>ממצאי המבדק מול מה שבוצע — ONYX CRM</title>
+<style>
+  @font-face {
+    font-family: "Noto Hebrew";
+    src: url("file:///usr/share/fonts/truetype/noto/NotoSerifHebrew-Regular.ttf");
+    font-weight: 400;
+  }
+  @font-face {
+    font-family: "Noto Hebrew";
+    src: url("file:///usr/share/fonts/truetype/noto/NotoSerifHebrew-Bold.ttf");
+    font-weight: 700;
+  }
+  @page { size: A4; margin: 12mm 12mm 14mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Noto Hebrew", "Noto Serif Hebrew", serif;
+    color: #1c2430;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #000;
+    color: #fff;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  header img {
+    width: 92px;
+    height: auto;
+    display: block;
+  }
+  header h1 {
+    margin: 0 0 3px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  header p { margin: 0; font-size: 11px; color: #d5dbe3; }
+  h2 {
+    font-size: 13.5px;
+    margin: 13px 0 4px;
+    color: #1e3a5f;
+  }
+  p { margin: 0 0 7px; }
+  .counts {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 6px 0;
+    margin: 0 0 8px;
+  }
+  .counts td {
+    border: 1px solid #d5deea;
+    background: #f4f7fb;
+    padding: 7px 8px;
+    width: 25%;
+    vertical-align: top;
+  }
+  .counts strong {
+    display: block;
+    font-size: 16px;
+    color: #1e3a5f;
+  }
+  table.data {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4px 0 8px;
+  }
+  table.data th, table.data td {
+    border: 1px solid #c5ced8;
+    padding: 5px 6px;
+    vertical-align: top;
+    text-align: right;
+  }
+  table.data th {
+    background: #1e3a5f;
+    color: #fff;
+    font-weight: 700;
+  }
+  td.id { width: 12%; white-space: nowrap; }
+  td.state { width: 22%; font-weight: 700; }
+  tr.yes td.state { background: #e7f6ee; color: #146c43; }
+  tr.part td.state { background: #fff6e5; color: #8a5a00; }
+  tr.open td.state { background: #fdecec; color: #9b2c2c; }
+  ol { margin: 4px 0 8px; padding: 0 18px 0 0; }
+  li { margin: 0 0 4px; }
+  .note {
+    background: #f4f7fb;
+    border: 1px solid #d5deea;
+    padding: 8px 10px;
+    margin-top: 6px;
+  }
+  footer {
+    margin-top: 10px;
+    font-size: 9.5px;
+    color: #556;
+  }
+</style>
+</head>
+<body>
+<header>
+  <img src="../assets/onyx-login-logo.png" alt="ONYX CRM"/>
+  <div>
+    <h1>ממצאי המבדק מול מה שבוצע</h1>
+    <p>ONYX CRM · GEMEL INVEST · דוח מנהלים · 29 בנובמבר 2026</p>
+  </div>
+</header>
+
+<p>הדוח מפריד בין מה שאומת בשרת ובין מה שרק הוכן בקוד. ממצאים 2 ו־3 מדוח 24 בנובמבר לא נמצאו במסמכי העבודה, ולכן הם לא נספרים כאן.</p>
+
+<table class="counts">
+  <tr>
+    <td><strong>3</strong>קריטיים. כולם סגורים ואומתו.</td>
+    <td><strong>5</strong>בחומרה גבוהה. כולם סגורים.</td>
+    <td><strong>2</strong>נסגרו ב־18 בנובמבר אחרי הדוח.</td>
+    <td><strong>1</strong>מדוח 24 בנובמבר סגור בשרת. השאר חלקי או פתוח.</td>
+  </tr>
+</table>
+
+<h2>קריטי</h2>
+<p>מדידה מ־13 בספטמבר 2026. אימות חוזר ב־8 וב־9 בנובמבר 2026. המזהים פנימיים, כי עמודת מזהה החברה בדוח התיקון ריקה.</p>
+<table class="data">
+  <thead>
+    <tr><th>מזהה</th><th>מה נמצא</th><th>מה בוצע</th><th>מצב</th></tr>
+  </thead>
+  <tbody>
+    <tr class="yes">
+      <td class="id">R1-01</td>
+      <td>בלי כניסה היה אפשר לקרוא ולכתוב לקוחות, הצעות, לידים והגדרות.</td>
+      <td>הגישה הפתוחה הוסרה. בלי סשן לא חוזרות שורות.</td>
+      <td class="state">נסגר ואומת · 8.11</td>
+    </tr>
+    <tr class="yes">
+      <td class="id">R1-02</td>
+      <td>קוד הכניסה של הנציג נקרא עם המפתח הציבורי.</td>
+      <td>שליפת העמודה נחסמה. הקוד הגלוי רוקן ב־73 חשבונות אחרי שהגיבוב תאם.</td>
+      <td class="state">נסגר ואומת · 9.11</td>
+    </tr>
+    <tr class="yes">
+      <td class="id">R1-05</td>
+      <td>כל משתמש מחובר ראה ושינה שורות של אחרים.</td>
+      <td>המדיניות הפתוחה הוסרה. כל תפקיד רואה את ההיקף שלו.</td>
+      <td class="state">נסגר. המסכים אושרו · 9.11</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>חומרה גבוהה</h2>
+<table class="data">
+  <thead>
+    <tr><th>מזהה</th><th>מה נמצא</th><th>מה בוצע</th><th>מצב</th></tr>
+  </thead>
+  <tbody>
+    <tr class="yes">
+      <td class="id">R1-03</td>
+      <td>רשימת קבצי הלקוח נפתחה בלי כניסה.</td>
+      <td>הרשימה מחייבת משתמש מחובר. לא חזר שם קובץ.</td>
+      <td class="state">נסגר ואומת · 8.11</td>
+    </tr>
+    <tr class="yes">
+      <td class="id">R1-04</td>
+      <td>מצב מייל המכירות נקרא בלי משתמש.</td>
+      <td>קריאה עם המפתח הציבורי נדחית.</td>
+      <td class="state">נסגר לקריאה שנבדקה · 8.11</td>
+    </tr>
+    <tr class="yes">
+      <td class="id">R1-06</td>
+      <td>צילום היסטוריה היה קריא לכל מחובר.</td>
+      <td>קריאה ושינוי אצל מנהל. נציג מוסיף שורה רק בשמירה.</td>
+      <td class="state">נסגר במסד</td>
+    </tr>
+    <tr class="yes">
+      <td class="id">R1-07</td>
+      <td>כל מחובר קרא ושינה כל תזכורת.</td>
+      <td>כל אדם רואה את התזכורות שלו. מנהל רואה את כולן.</td>
+      <td class="state">נסגר במסד</td>
+    </tr>
+    <tr class="yes">
+      <td class="id">R1-08</td>
+      <td>ההרשאה לא זיהתה את משתמשי הקוד.</td>
+      <td>אחרי הקוד נפתח סשן, והתפקיד נקרא מהסשן.</td>
+      <td class="state">נסגר. הכניסה אושרה · 9.11</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>נסגר ב־18 בנובמבר</h2>
+<table class="data">
+  <thead>
+    <tr><th>מה נמצא</th><th>מה בוצע</th><th>אישור</th></tr>
+  </thead>
+  <tbody>
+    <tr class="yes">
+      <td>ארכיון הייצור נקרא בלי כניסה.</td>
+      <td>קריאה וכתיבה רק למשתמש מחובר. מספר השורות לא השתנה.</td>
+      <td class="state">production_anon,no</td>
+    </tr>
+    <tr class="yes">
+      <td>אסימון תמיכה מרחוק הונפק בלי כניסה.</td>
+      <td>הנפקה, רשימה, פעולה וביטול דורשים משתמש מחובר.</td>
+      <td class="state">remote_support_anon,no</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>דוח Onyx · 24 בנובמבר 2026</h2>
+<table class="data">
+  <thead>
+    <tr><th>מזהה</th><th>מה נמצא</th><th>מה בוצע</th><th>מצב</th></tr>
+  </thead>
+  <tbody>
+    <tr class="part">
+      <td class="id">1</td>
+      <td>דוח המכירות היומי רץ בלי סשן.</td>
+      <td>קובץ הסגירה מוזג. נציג מחובר נשאר עם הרצה.</td>
+      <td class="state">אין שורת הצלחה מהשרת</td>
+    </tr>
+    <tr class="part">
+      <td class="id">4</td>
+      <td>ניקוי הצ׳אט רץ בלי סשן.</td>
+      <td>קובץ הסגירה מוזג. מסלול הצ׳אט לא השתנה.</td>
+      <td class="state">אין שורת הצלחה מהשרת</td>
+    </tr>
+    <tr class="open">
+      <td class="id">5</td>
+      <td>נתיב החיפוש של פונקציות לא קבוע.</td>
+      <td>נכתבה שאילתת קריאה בלבד. שום פונקציה לא שונתה.</td>
+      <td class="state">פתוח</td>
+    </tr>
+    <tr class="part">
+      <td class="id">F-06</td>
+      <td>קוד האבטחה של הכרטיס נשמר בתיק ובהצעה.</td>
+      <td>שמירה חדשה יוצאת בלי הקוד. הרצה על כל השורות הישנות בוטלה, ואף שורה לא השתנתה. נשאר ניקוי במנות של 15.</td>
+      <td class="state">חלקי. אין אישור שהמונה הגיע ל־0</td>
+    </tr>
+    <tr class="yes">
+      <td class="id">F-09</td>
+      <td>שם חסר, קוד שגוי ומשתמש כבוי החזירו תשובה שונה.</td>
+      <td>הפונקציה חיה בשרת ומחזירה תשובה אחת. פריסת קוד המייל הצליחה ב־26 בנובמבר אחרי שנעצרה פעם אחת.</td>
+      <td class="state">סגור בשרת</td>
+    </tr>
+    <tr class="part">
+      <td class="id">קבצי זרע</td>
+      <td>ספר הטלפונים ודוח הפגישות היו פתוחים בלי כניסה.</td>
+      <td>ב־29 בנובמבר עלה שלב השמירה למערכת. דוח קיים לא נדרס.</td>
+      <td class="state">הקבצים עדיין באתר</td>
+    </tr>
+    <tr class="open">
+      <td class="id">רשימת נציגים</td>
+      <td>רשימת הנציגים נקראת לפני הכניסה.</td>
+      <td>לא בוצע תיקון. הרשימה נשארת כי מסך הכניסה משתמש בה.</td>
+      <td class="state">פתוח</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>מה נשאר</h2>
+<ol>
+  <li>להריץ בייצור את סגירת דוח המכירות ואת סגירת ניקוי הצ׳אט, ולבדוק שנציג מחובר עדיין עובד.</li>
+  <li>לקבל את תוצאות קריאת נתיב החיפוש, ורק אחריהן לקבוע נתיב.</li>
+  <li>להמשיך את ניקוי קודי הכרטיס במנות עד ששני המונים הם 0.</li>
+  <li>אחרי שמנהל פותח אנשי קשר ודוח פגישות, למחוק את שני קבצי הזרע מהאתר.</li>
+  <li>רשימת הנציגים לפני הכניסה עדיין פתוחה, עד שיוחלט איך מסך הכניסה יעבוד בלעדיה.</li>
+</ol>
+
+<div class="note">
+  <strong>גבול הדוח.</strong>
+  הגל הראשון נשען על דוח התיקון ועל פלטי האימות מ־8, 9 ו־18 בנובמבר. דוח 24 בנובמבר נשען על הקבצים שסומנו בממצא ועל בדיקות השרת של כניסת הנציג. לא בוצעה כאן מדידה חוזרת של כל הטבלאות.
+</div>
+
+<footer>ONYX CRM · GEMEL INVEST · ממצאי המבדק מול מה שבוצע · 29 בנובמבר 2026</footer>
+</body>
+</html>
