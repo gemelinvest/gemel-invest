@@ -7409,6 +7409,43 @@
     }, idx)).filter(Boolean);
   }
 
+  function directorySeedMissingFromExtras(seedList, extras){
+    const have = new Set();
+    normalizeDirectoryContactsList(extras).forEach((row) => {
+      const key = safeTrim(row.email).toLowerCase() || safeTrim(row.fullName).toLowerCase();
+      if(key) have.add(key);
+    });
+    return normalizeDirectoryContactsList(seedList).filter((row) => {
+      const key = safeTrim(row.email).toLowerCase() || safeTrim(row.fullName).toLowerCase();
+      return !!key && !have.has(key);
+    });
+  }
+
+  let directorySeedHandoff = "";
+  async function rememberDirectorySeedOnServer(){
+    if(directorySeedHandoff === "done" || directorySeedHandoff === "busy") return;
+    if(!canManageDirectoryContacts()) return;
+    const seed = getDirectoryContactsSeedList();
+    if(!seed.length) return;
+    const extras = normalizeDirectoryContactsList(State.data?.meta?.directoryContactExtras);
+    if(!directorySeedMissingFromExtras(seed, extras).length){
+      directorySeedHandoff = "done";
+      return;
+    }
+    if(typeof Storage?.upsertMeta !== "function" || !State.data) return;
+    directorySeedHandoff = "busy";
+    try {
+      const stamp = nowISO();
+      State.data.meta = State.data.meta && typeof State.data.meta === "object" ? State.data.meta : {};
+      State.data.meta.directoryContactExtras = listDirectoryContacts();
+      State.data.meta.directoryContactsUpdatedAt = stamp;
+      const res = await Storage.upsertMeta(State.data);
+      directorySeedHandoff = res?.ok ? "done" : "failed";
+    } catch(_e) {
+      directorySeedHandoff = "failed";
+    }
+  }
+
   function listDirectoryContacts(){
     const map = new Map();
     getDirectoryContactsSeedList().forEach((c) => {
@@ -78152,6 +78189,15 @@ const CampaignLeadsStore = {
             this.applyLocal(mapDailyReportFromDb(res.data));
             return { ok: true, report: this.report, source: "supabase" };
           }
+          if(seed && !this._seedHandoff){
+            this._seedHandoff = true;
+            if(!fromLs){
+              const saved = await this.saveActive(seed);
+              if(saved?.ok && this.report) return { ok: true, report: this.report, source: "seed-saved" };
+            } else if(typeof Storage?.upsertSingleRow === "function"){
+              try { await Storage.upsertSingleRow(SUPABASE_TABLES.agentAppointmentReport, mapDailyReportToDb(seed)); } catch(_e) {}
+            }
+          }
         }
       }
       if(fromLs){
@@ -78924,6 +78970,7 @@ const CampaignLeadsStore = {
     render(){
       this.init();
       this.syncAddButton();
+      try { void rememberDirectorySeedOnServer(); } catch(_e) {}
       const allRows = listDirectoryContacts();
       this.renderChips(allRows);
       const rows = this.filteredRows();

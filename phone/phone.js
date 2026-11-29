@@ -7066,11 +7066,11 @@
 
   function loadContactSeed() {
     if (Array.isArray(window.__GI_DIRECTORY_CONTACTS_SEED)) return Promise.resolve(window.__GI_DIRECTORY_CONTACTS_SEED);
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       const script = document.createElement("script");
       script.src = "../contacts-directory-seed.js?v=20260811-contacts-v1";
       script.onload = () => resolve(Array.isArray(window.__GI_DIRECTORY_CONTACTS_SEED) ? window.__GI_DIRECTORY_CONTACTS_SEED : []);
-      script.onerror = () => reject(new Error("contacts"));
+      script.onerror = () => resolve([]);
       document.head.appendChild(script);
     });
   }
@@ -9400,11 +9400,11 @@
 
   function loadAppointmentSeed() {
     if (window.GI_AGENT_APPOINTMENT_REPORT_SEED) return Promise.resolve(window.GI_AGENT_APPOINTMENT_REPORT_SEED);
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       const script = document.createElement("script");
       script.src = "../gi-agent-appointment-report-seed.js?v=20260909-agent-appt-report-v1";
       script.onload = () => resolve(window.GI_AGENT_APPOINTMENT_REPORT_SEED || null);
-      script.onerror = () => reject(new Error("seed"));
+      script.onerror = () => resolve(null);
       document.head.appendChild(script);
     });
   }
@@ -9415,9 +9415,24 @@
       .eq("id", "active")
       .maybeSingle();
     if (!res.error && res.data) return appointmentFromRaw(res.data);
+    let seed = null;
+    try { seed = await loadAppointmentSeed(); } catch (_seed) { seed = null; }
+    if (!res.error && !res.data && seed && !loadAppointments._stored) {
+      loadAppointments._stored = true;
+      try {
+        await sb.from("gi_agent_appointment_report").upsert({
+          id: "active",
+          uploaded_at: seed.uploadedAt || seed.uploaded_at || new Date().toISOString(),
+          uploaded_by_name: seed.uploadedByName || seed.uploaded_by_name || "מערכת",
+          report_as_of_date: seed.reportAsOfDate || seed.report_as_of_date || null,
+          sheet_name: seed.sheetName || seed.sheet_name || "",
+          header_row: seed.headerRow || seed.header_row || [],
+          data_rows: seed.dataRows || seed.data_rows || []
+        });
+      } catch (_save) {}
+    }
     const local = readAppointmentLocal();
     if (local) return appointmentFromRaw(local);
-    const seed = await loadAppointmentSeed();
     if (!seed) throw new Error(res.error ? res.error.message : "appointments");
     return appointmentFromRaw(seed);
   }
