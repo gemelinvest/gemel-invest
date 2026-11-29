@@ -90,6 +90,14 @@ assert(app.includes("let hadController = !!navigator.serviceWorker.controller;")
 assert(app.includes("LOGIN_SUBMIT_FAILED:"), "שגיאת כניסה נתפסת ב-_submit ולא נשארת unhandled");
 assert(app.includes("VERSION_UPDATE_RESUME_FAILED:"), "כישלון resume נכתב לקונסול");
 assert(app.includes("localStorage.removeItem(GI_VERSION_UPDATE_RESUME_KEY)"), "logout מוחק סמן גם מ-localStorage");
+const resumeFn = sliceBetween(app, "async function resumeSessionAfterVersionUpdate(){", "const _uiInit");
+assert(resumeFn.includes('UI.goView("dashboard")'), "אחרי עדכן נפתח הדשבורד");
+assert(!resumeFn.includes("UI.goView(view)"), "אחרי עדכן לא חוזרים למסך הקודם");
+assert(app.includes('const GI_RELEASE_STAMP = "20261129-peer-michal-v1"'), "חותמת קבצים לפרסום");
+assert(app.includes("window.__GI_RELEASE_STAMP = GI_RELEASE_STAMP"), "חותמת חשופה לחלון");
+assert(app.includes("stamp: String(window.__GI_RELEASE_STAMP || \"\").trim()"), "העדכון זוכר את חותמת הקבצים");
+assert(app.includes("wanted !== live"), "קובץ ישן לא מסומן כגרסה שנראתה");
+assert(app.includes("האתר עדיין מתעדכן. פרסום הגרסה ייפתח כשהקבצים החדשים באוויר."), "פרסום נחסם עד שהאתר החי מעודכן");
 
 console.log("\n4) כניסה רגילה לא השתנתה");
 assert(app.includes("Auth._submit = async function()"), "מסלול שם משתמש/PIN נשאר");
