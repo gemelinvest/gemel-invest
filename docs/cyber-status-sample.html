@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<title>דוגמת עיצוב — מצב תיקוני הסייבר</title>
+<style>
+  @font-face {
+    font-family: "Noto Hebrew";
+    src: url("file:///usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf");
+    font-weight: 400;
+  }
+  @font-face {
+    font-family: "Noto Hebrew";
+    src: url("file:///usr/share/fonts/truetype/noto/NotoSansHebrew-Bold.ttf");
+    font-weight: 700;
+  }
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Noto Hebrew", "Noto Sans Hebrew", sans-serif;
+    color: #1c2430;
+    font-size: 11.5px;
+    line-height: 1.55;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #f4f7fb;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    border-bottom: 2px solid #1e3a5f;
+  }
+  header img { width: 86px; height: auto; display: block; }
+  header h1 {
+    margin: 0 0 2px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #1e3a5f;
+    letter-spacing: 0;
+  }
+  header p { margin: 0; font-size: 11px; color: #4a5b70; }
+  .lead {
+    margin: 0 0 14px;
+    color: #243044;
+  }
+  h2 {
+    margin: 16px 0 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e3a5f;
+    border-bottom: 1px solid #d5deea;
+    padding-bottom: 3px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th, td {
+    border-bottom: 1px solid #e2e8f0;
+    padding: 8px 6px;
+    vertical-align: top;
+    text-align: right;
+  }
+  th {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #1e3a5f;
+    border-bottom: 1.5px solid #1e3a5f;
+    padding-bottom: 5px;
+  }
+  td.id { width: 14%; white-space: nowrap; font-weight: 700; color: #1e3a5f; }
+  td.state { width: 18%; font-weight: 700; }
+  .done { color: #146c43; }
+  .part { color: #8a5a00; }
+  .open { color: #9b2c2c; }
+  .why {
+    display: block;
+    margin-top: 4px;
+    font-weight: 400;
+    color: #3d4b5c;
+    font-size: 10.5px;
+  }
+  .why b { color: #1e3a5f; font-weight: 700; }
+  footer {
+    margin-top: 18px;
+    padding-top: 8px;
+    border-top: 1px solid #d5deea;
+    font-size: 10px;
+    color: #5c6b7c;
+  }
+</style>
+</head>
+<body>
+<header>
+  <img src="./onyx-report-logo.png" alt="ONYX CRM"/>
+  <div>
+    <h1>מצב תיקוני הסייבר</h1>
+    <p>ONYX CRM · GEMEL INVEST · דוגמת עיצוב לאישור · 29 בנובמבר 2026</p>
+  </div>
+</header>
+
+<p class="lead">עמוד אחד לדוגמה, באותו עיצוב של הדוח המלא. אין כאן קוביות מספרים. ליד ממצא חלקי או שעוד לא בוצע מופיע השיקול.</p>
+
+<h2>מבדק החוסן · 25 בנובמבר 2026</h2>
+<table>
+  <thead>
+    <tr><th>מזהה</th><th>הממצא</th><th>מצב</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="id">F-09</td>
+      <td>שמות משתמש נחשפים מהודעת שגיאה ומזמן תגובה.</td>
+      <td class="state done">נסגר אצלנו</td>
+    </tr>
+    <tr>
+      <td class="id">F-06</td>
+      <td>
+        מספר כרטיס וקוד אבטחה נשמרים בלי הצפנה.
+        <span class="why"><b>שיקול.</b> שמירה חדשה כבר בלי קוד האבטחה. מחיקת הקודים הישנים לא הושלמה, ומספר הכרטיס לא הוחלף באסימון. ממתינים לתשובה מטל, איש הסייבר, אם השארת אמצעי התשלום על טפסי ההצעה תקינה או לא.</span>
+      </td>
+      <td class="state part">חלקי</td>
+    </tr>
+    <tr>
+      <td class="id">F-12</td>
+      <td>
+        קוד המערכת ותצורת השרת גלויים במאגר פתוח.
+        <span class="why"><b>שיקול.</b> סגירת המאגר נוגעת באתר עצמו, כי האתר עולה מאותו מאגר. לא מבוצע באמצע משמרת.</span>
+      </td>
+      <td class="state open">עוד לא</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>סקר הסיכונים · 24 בנובמבר 2026</h2>
+<table>
+  <thead>
+    <tr><th>מזהה</th><th>הממצא</th><th>מצב</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="id">1</td>
+      <td>נתוני מכירות נקראים בלי כניסה.</td>
+      <td class="state done">נסגר אצלנו</td>
+    </tr>
+    <tr>
+      <td class="id">3</td>
+      <td>
+        אין חומת אש ליישום לפני האתר ולפני השרת.
+        <span class="why"><b>שיקול.</b> הפעלה חוסמת באמצע משמרת עלולה לחסום גם נציג מחובר. נשאר לחלון נפרד.</span>
+      </td>
+      <td class="state open">עוד לא</td>
+    </tr>
+  </tbody>
+</table>
+
+<footer>דוגמה לאישור העיצוב. הדוח המלא יכלול את כל הממצאים משני המסמכים, באותו מבנה.</footer>
+</body>
+</html>
