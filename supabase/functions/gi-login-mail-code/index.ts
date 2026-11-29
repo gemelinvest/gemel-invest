@@ -2,7 +2,9 @@
 // The code is emailed only to the address saved on that user in user
 // settings, and only from the Outlook mailbox that already sends the
 // daily sales report (orias@i-s-f.co.il). The browser never receives the
-// code, and the server stores only an HMAC.
+// code, and the server stores only an HMAC in gi_app_secrets.
+// The settings row is not used for the code: its cleanup trigger blocks
+// that write and would stop the mail after the address already matched.
 //
 // verify_jwt stays false: the agent has no session yet. Deploy is
 // .github/workflows/deploy-login-mail-code.yml on push to main.
@@ -147,7 +149,7 @@ function loginMailErrorCode(message: string){
   const text = trim(message);
   if(text === "MAILBOX_NOT_READY" || text.startsWith("MAILBOX_NOT_READY:")) return "MAILBOX_NOT_READY";
   if(text === "SEND_FAILED" || text.startsWith("SEND_FAILED:")) return "SEND_FAILED";
-  if(/permission denied for table gi_daily_sales_mail_account/i.test(text)) return "MAILBOX_NOT_READY";
+  if(/permission denied for (?:table|column) /i.test(text) && /gi_daily_sales_mail_account/i.test(text)) return "MAILBOX_NOT_READY";
   if(/outlook|graph\.microsoft|login\.microsoftonline|invalid_grant|aadsts|refresh token|mailbox/i.test(text)) return "MAILBOX_NOT_READY";
   return "SERVER_ERROR";
 }
@@ -159,58 +161,64 @@ function safeFailureText(err: unknown){
     .slice(0, 240);
 }
 
-async function restWriteMeta(row: Json){
+async function secretRest(path: string, init: { method?: string; body?: string; prefer?: string } = {}){
   const base = trim(Deno.env.get("SUPABASE_URL")).replace(/\/$/, "");
-  const keys = [pepper(), trim(Deno.env.get("SUPABASE_ANON_KEY"))].filter((value, index, list) => value && list.indexOf(value) === index);
-  let last = "meta-write";
-  for(const apiKey of keys){
-    try {
-      const res = await fetch(base + "/rest/v1/app_meta?on_conflict=key", {
-        method: "POST",
-        headers: {
-          apikey: apiKey,
-          Authorization: "Bearer " + apiKey,
-          "Content-Type": "application/json",
-          Prefer: "resolution=merge-duplicates,return=minimal",
-        },
-        body: JSON.stringify(row),
-      });
-      if(res.ok) return;
-      last = trim(await res.text()) || last;
-    } catch(err){
-      last = safeFailureText(err) || last;
-    }
+  const apiKey = pepper();
+  if(!base || !apiKey) throw new Error("meta-write");
+  const headers: Record<string, string> = {
+    apikey: apiKey,
+    Authorization: "Bearer " + apiKey,
+    "Content-Type": "application/json",
+  };
+  if(init.prefer) headers.Prefer = init.prefer;
+  let res: Response;
+  try {
+    res = await fetch(base + path, {
+      method: init.method || "GET",
+      headers,
+      body: init.body,
+    });
+  } catch(err){
+    throw new Error(safeFailureText(err) || "meta-write");
   }
-  throw new Error(last);
+  const text = trim(await res.text());
+  if(!res.ok) throw new Error(text || "meta-write");
+  if(!text) return null;
+  try { return JSON.parse(text); } catch(_e) { return null; }
+}
+
+async function writeSecret(key: string, value: Json){
+  await secretRest("/rest/v1/gi_app_secrets?on_conflict=key", {
+    method: "POST",
+    prefer: "resolution=merge-duplicates,return=minimal",
+    body: JSON.stringify({ key, value, updated_at: new Date().toISOString() }),
+  });
 }
 
 async function rememberFailure(step: string, err: unknown){
   try {
-    await restWriteMeta({
-      key: META_KEY + ":last-error",
-      payload: { step, message: safeFailureText(err), at: new Date().toISOString() },
-      updated_at: new Date().toISOString(),
+    await writeSecret(META_KEY + ":last-error", {
+      step,
+      message: safeFailureText(err),
+      at: new Date().toISOString(),
     });
   } catch(_e) {}
 }
 
-async function readCode(sb: ReturnType<typeof sbAdmin>, agentId: string){
-  const res = await sb.from("app_meta").select("payload").eq("key", codeKey(agentId)).maybeSingle();
-  if(res.error) throw new Error(res.error.message || "meta");
-  return asObject(res.data && (res.data as Json).payload);
+async function readCode(_sb: ReturnType<typeof sbAdmin>, agentId: string){
+  const data = await secretRest("/rest/v1/gi_app_secrets?select=value&key=eq." + encodeURIComponent(codeKey(agentId)) + "&limit=1");
+  const row = Array.isArray(data) ? asObject(data[0]) : {};
+  return asObject(row.value);
 }
 
 async function writeCode(_sb: ReturnType<typeof sbAdmin>, agentId: string, payload: Json){
-  await restWriteMeta({ key: codeKey(agentId), payload, updated_at: new Date().toISOString() });
+  await writeSecret(codeKey(agentId), payload);
 }
 
 async function clearCode(sb: ReturnType<typeof sbAdmin>, agentId: string){
   let sends: number[] = [];
   try { sends = recentMailSends((await readCode(sb, agentId)).sends, Date.now()); } catch(_e) {}
-  const removed = await sb.from("app_meta").delete().eq("key", codeKey(agentId));
-  if(removed.error || sends.length){
-    await writeCode(sb, agentId, { hash: "", exp: 0, tries: 0, sentAt: 0, sends });
-  }
+  await writeCode(sb, agentId, { hash: "", exp: 0, tries: 0, sentAt: 0, sends });
 }
 
 async function findLoginAgent(sb: ReturnType<typeof sbAdmin>, username: string){
@@ -241,7 +249,7 @@ async function loadAgentSecurity(sb: ReturnType<typeof sbAdmin>, agentId: string
 }
 
 async function loadSalesAccount(sb: ReturnType<typeof sbAdmin>){
-  const res = await sb.from("gi_daily_sales_mail_account").select("*").limit(1);
+  const res = await sb.from("gi_daily_sales_mail_account").select("connected_email,ms_client_id,ms_client_secret,ms_tenant_id,refresh_token,access_token").limit(1);
   if(res.error) throw new Error(res.error.message || "mailbox");
   return (res.data && res.data[0]) ? res.data[0] as Json : null;
 }
@@ -249,14 +257,13 @@ async function loadSalesAccount(sb: ReturnType<typeof sbAdmin>){
 async function saveSalesTokens(sb: ReturnType<typeof sbAdmin>, account: Json, tokenData: Json){
   const refresh = trim(tokenData.refresh_token) || trim(account.refresh_token);
   const access = trim(tokenData.access_token);
-  if(!access) throw new Error("MAILBOX_NOT_READY");
-  const row = {
-    ...account,
+  const connected = trim(account.connected_email);
+  if(!access || !connected) throw new Error("MAILBOX_NOT_READY");
+  const saved = await sb.from("gi_daily_sales_mail_account").update({
     access_token: access,
     refresh_token: refresh,
     updated_at: new Date().toISOString(),
-  };
-  const saved = await sb.from("gi_daily_sales_mail_account").upsert(row);
+  }).eq("connected_email", connected);
   if(saved.error) throw new Error("MAILBOX_NOT_READY");
 }
 

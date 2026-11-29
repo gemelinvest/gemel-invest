@@ -105,7 +105,13 @@ function stripTypes(src){
     .replace(/\s+as\s+[A-Za-z_][A-Za-z0-9_]*/g, "")
     .replace(/:\s*(?:unknown|string|number|boolean|Json)\b/g, "");
 }
-assert(fn.includes("on_conflict=key"), "the code row is saved through the meta table");
+assert(fn.includes("/rest/v1/gi_app_secrets?on_conflict=key"), "the one-time code is stored in the server-only secrets table");
+assert(!fn.includes("/rest/v1/app_meta"), "the one-time code is not written to the settings row");
+assert(!fn.includes('.from("app_meta").delete()'), "the code row is not removed from the settings table");
+assert(fn.includes('select("connected_email,ms_client_id,ms_client_secret,ms_tenant_id,refresh_token,access_token")'), "the mailbox read asks only for the columns the send needs");
+assert(!fn.includes('.select("*")'), "the mailbox read does not request every column");
+const secretFn = fn.slice(fn.indexOf("async function secretRest"), fn.indexOf("async function writeSecret"));
+assert(secretFn.includes("pepper()") && !secretFn.includes("SUPABASE_ANON_KEY"), "the code store uses the server key only");
 assert(fn.includes("function loginMailErrorCode"), "mailbox failures stay a mailbox error");
 const helperSrc = "const MAX_SENDS = 5;\nconst SEND_WINDOW_MS = 60 * 60 * 1000;\n" + ["mailAddr", "asObject", "storedLoginEmail", "loginCodeExpired", "recentMailSends", "mailSendAllowed", "loginMailBody", "sameText", "loginMailErrorCode"]
   .map((name) => stripTypes(extractFn(fn, name)))
@@ -135,6 +141,7 @@ assert(body.includes("10 דקות") && body.includes("אין להעביר"), "bo
 assert(api.loginMailErrorCode("MAILBOX_NOT_READY:AADSTS70008") === "MAILBOX_NOT_READY", "a token failure stays a mailbox error");
 assert(api.loginMailErrorCode("SEND_FAILED:403") === "SEND_FAILED", "a graph rejection stays a send failure");
 assert(api.loginMailErrorCode("permission denied for table gi_daily_sales_mail_account") === "MAILBOX_NOT_READY", "a blocked mailbox table is not a generic error");
+assert(api.loginMailErrorCode("permission denied for column refresh_token of table gi_daily_sales_mail_account") === "MAILBOX_NOT_READY", "a blocked mailbox column is not a generic error");
 assert(api.loginMailErrorCode("meta-write") === "SERVER_ERROR", "an unknown failure stays generic");
 
 console.log("\n" + (failed ? "FAILED" : "OK") + "  passed=" + passed + " failed=" + failed);
