@@ -8989,8 +8989,9 @@
     { name: "קורן פרנקל", dept: "פנסיה" },
     { name: "שמחה אזרד", dept: "פנסיה" },
     { name: "עדן ביטון", dept: "אלמנטרי רכב ודירה" },
-    { name: "אילן איילין" },
-    { name: "הלן שרון", dept: "פנסיה" }
+    { name: "אילן איילין", dept: "אלמנטרי רכב ודירה" },
+    { name: "הלן שרון", dept: "פנסיה" },
+    { name: "מיכל אבוקסיס", dept: "אלמנטרי רכב" }
   ];
 
   // GI-GOLD-LEAD — tracking helpers
@@ -10750,6 +10751,21 @@
     if(!n) return "";
     const dept = campaignLeadPeerDeptForName(n);
     return dept ? (n + " — " + dept) : n;
+  }
+
+  /* אייקוני קו בחלון «שיוך לנציג». עמודה קבועה מימין, אותו קו בכל השורות. */
+  function campaignLeadPeerDeptIconHtml(dept){
+    const d = safeTrim(dept);
+    const stroke = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+    const house = `<svg ${stroke}><path d="M4 11.2 12 4.4 20 11.2"/><path d="M6.4 10.5V19.4h11.2V10.5"/><path d="M10.2 19.4v-4.5h3.6V19.4"/></svg>`;
+    const car = `<svg ${stroke}><path d="M3.2 13.6 5.3 9.8A1.8 1.8 0 0 1 7 8.8h10a1.8 1.8 0 0 1 1.7 1l2.1 3.8"/><path d="M2.8 13.6h18.4v3.1a1.3 1.3 0 0 1-1.3 1.3H4.1a1.3 1.3 0 0 1-1.3-1.3v-3.1Z"/><circle cx="7.1" cy="17.2" r="1.45"/><circle cx="16.9" cy="17.2" r="1.45"/></svg>`;
+    const fund = `<svg class="lcLeadReassign__icoFund" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.2 7.4V5.8A1.4 1.4 0 0 1 12.6 4.4h4.2a1.4 1.4 0 0 1 1.4 1.4v1.6"/><rect x="4.2" y="7.4" width="16.2" height="11" rx="1.7"/><path d="M4.2 10.8h16.2"/><ellipse cx="27.2" cy="11.2" rx="4.05" ry="1.7"/><path d="M23.15 11.2v5.6c0 .95 1.8 1.7 4.05 1.7s4.05-.75 4.05-1.7v-5.6"/><path d="M23.15 14c0 .95 1.8 1.7 4.05 1.7s4.05-.75 4.05-1.7"/></svg>`;
+    let icons = "";
+    if(d === "פנסיה") icons = fund;
+    else if(d === "אלמנטרי רכב ודירה") icons = house + car;
+    else if(d === "אלמנטרי רכב") icons = car;
+    else return "";
+    return `<span class="lcLeadReassign__deptIcons" aria-hidden="true">${icons}</span>`;
   }
 
   function campaignLeadTransferReceiverNames(lead, agents){
@@ -84751,13 +84767,14 @@ const CampaignLeadsStore = {
         const isAssigned = isPrimary || isAdditional;
         const isInactive = a.active === false;
         const shownName = safeTrim(a.peerDisplayName) || safeTrim(a.name);
+        const deptIcons = campaignLeadPeerDeptIconHtml(a.peerDept);
         const tag = isPrimary
           ? '<span class="lcLeadReassign__itemTag">נציג ראשי</span>'
           : (isAdditional
             ? '<span class="lcLeadReassign__itemTag">שיוך נוסף</span>'
             : (isInactive ? '<span class="lcLeadReassign__itemTag lcLeadReassign__itemTag--inactive">לא פעיל</span>' : ""));
         return `<button type="button" class="lcLeadReassign__item${isAssigned ? " is-current" : ""}${isInactive ? " is-inactive" : ""}" data-reassign-agent-id="${escapeHtml(a.id)}"${isAssigned ? " disabled" : ""}>
-          <span class="lcLeadReassign__itemName">${escapeHtml(shownName)}</span>
+          <span class="lcLeadReassign__itemMain">${deptIcons}<span class="lcLeadReassign__itemName">${escapeHtml(shownName)}</span></span>
           ${tag}
         </button>`;
       }).join("");
@@ -84776,7 +84793,7 @@ const CampaignLeadsStore = {
       overlay.className = "lcLeadReassign__overlay";
       const dialogTitle = mode === "peer" ? "שיוך לנציג" : "שיוך לנציג נוסף";
       const emptyText = mode === "peer"
-        ? "אין יוזרים תואמים לשיוך (קורן פרנקל, שמחה אזרד, עדן ביטון, אילן איילין, הלן שרון)"
+        ? "אין יוזרים תואמים לשיוך (קורן פרנקל, שמחה אזרד, עדן ביטון, אילן איילין, הלן שרון, מיכל אבוקסיס)"
         : "אין נציגים במערכת";
       overlay.innerHTML = `
         <div class="lcLeadReassign__panel" role="dialog" aria-modal="true" aria-label="${escapeHtml(dialogTitle)}" dir="rtl">
