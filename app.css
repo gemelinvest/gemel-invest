@@ -42180,8 +42180,37 @@ body.view-settings-active.lcSettingsRubric-systemUpdates .main{ overflow-y: auto
   cursor:default;
   background:rgba(15,23,42,.03);
 }
+.lcLeadReassign__itemMain{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  flex:1 1 auto;
+}
+.lcLeadReassign__deptIcons{
+  flex:0 0 54px;
+  width:54px;
+  height:24px;
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:8px;
+  color:#1a3f78;
+}
+.lcLeadReassign__deptIcons svg{
+  width:22px;
+  height:22px;
+  display:block;
+  flex:0 0 22px;
+}
+.lcLeadReassign__deptIcons svg.lcLeadReassign__icoFund{
+  width:34px;
+  height:22px;
+  flex-basis:34px;
+}
 .lcLeadReassign__itemName{
   font-weight:600;
+  min-width:0;
 }
 .lcLeadReassign__itemTag{
   font-size:11px;

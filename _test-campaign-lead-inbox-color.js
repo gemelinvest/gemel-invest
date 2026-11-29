@@ -69,9 +69,13 @@ assert(app.includes("CAMPAIGN_LEAD_AGENT_PEER_REASSIGN_TARGETS"), "רשימת י
 assert(app.includes('{ name: "קורן פרנקל", dept: "פנסיה" }'), "קורן פרנקל — פנסיה");
 assert(app.includes('{ name: "שמחה אזרד", dept: "פנסיה" }'), "שמחה אזרד — פנסיה");
 assert(app.includes('{ name: "עדן ביטון", dept: "אלמנטרי רכב ודירה" }'), "עדן ביטון — אלמנטרי רכב ודירה");
-assert(app.includes('{ name: "אילן איילין" }'), "אילן איילין ברשימת שיוך ממחלקה אחרת");
+assert(app.includes('{ name: "אילן איילין", dept: "אלמנטרי רכב ודירה" }'), "אילן איילין — אלמנטרי רכב ודירה");
 assert(app.includes('{ name: "הלן שרון", dept: "פנסיה" }'), "הלן שרון — פנסיה");
-assert(app.includes("קורן פרנקל, שמחה אזרד, עדן ביטון, אילן איילין, הלן שרון"), "טקסט ריק כולל את הלן שרון");
+assert(app.includes('{ name: "מיכל אבוקסיס", dept: "אלמנטרי רכב" }'), "מיכל אבוקסיס — אלמנטרי רכב");
+assert(app.includes("קורן פרנקל, שמחה אזרד, עדן ביטון, אילן איילין, הלן שרון, מיכל אבוקסיס"), "טקסט ריק כולל את מיכל אבוקסיס");
+assert(app.includes("function campaignLeadPeerDeptIconHtml(dept)"), "אייקוני מחלקה בחלון השיוך");
+assert(app.includes('d === "פנסיה"') && app.includes('d === "אלמנטרי רכב ודירה"') && app.includes('d === "אלמנטרי רכב"'), "אייקון לפי פנסיה, רכב ודירה, ורק רכב");
+assert(css.includes(".lcLeadReassign__deptIcons{"), "עמודת אייקונים ברוחב קבוע");
 assert(app.includes("escapeHtml(campaignLeadFormatAgentWithDept(a.name))"), "תווית שיוך בליד חדש משתמשת במחלקה הקיימת");
 assert(app.includes("function getCampaignLeadPeerReassignAgents()"), "getCampaignLeadPeerReassignAgents");
 assert(!app.includes('agents = agents.filter((a) => safeTrim(a.role) === "opsAgent")'), "אין נפילה לכל נציגי התפעול");
