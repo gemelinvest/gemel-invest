@@ -78,6 +78,7 @@ assert(app.includes("skipMfa: true"), "דילוג על MFA ב-resume");
 assert(app.includes("quietResume: true"), "resume שקט בלי לוג כניסה ובלי מסך ברוכים");
 assert(app.includes("if(peekVersionUpdateResume()) void resumeSessionAfterVersionUpdate()"), "Auth.init מפעיל resume רק עם peek");
 assert(app.includes("if(peekVersionUpdateResume()) return;"), "pagehide לא מנתק בעדכון גרסה");
+assert(app.includes("if(hasVersionUpdateNocacheQuery()) return;"), "pagehide לא מנתק כשיש nocache");
 assert(app.includes('if(resumingVersionUpdate){'), "ב-resume לא שמים lcAuthLock");
 assert(app.includes("document.body.classList.remove(\"lcAuthLock\")"), "מסירים lcAuthLock ב-resume כדי שה-CSS לא יציג כניסה");
 assert(app.includes("if(!resumingVersionUpdate) this.lock()"), "lock רגיל בלי סמן/nocache");
@@ -86,14 +87,17 @@ assert(app.includes("stripVersionUpdateNocacheQuery()"), "מסירים ?nocache=
 assert(swHandler.includes("window.peekVersionUpdateResume"), "SW קורא peek מה-window ולא משם מקומי");
 assert(swHandler.includes("window.__GI_HAS_AUTH_CURRENT"), "SW בודק סשן דרך הגשר");
 assert(!swHandler.includes("if(Auth?.current) return;"), "SW לא ניגש ל-Auth הלא-מוגדר");
-assert(app.includes("let hadController = !!navigator.serviceWorker.controller;"), "SW לא מרענן ב-claim ראשון אחרי unregister של עדכן");
+assert(!swHandler.includes("window.location.reload()"), "SW לא מרענן אחרי עדכן ולא זורק למסך כניסה");
 assert(app.includes("LOGIN_SUBMIT_FAILED:"), "שגיאת כניסה נתפסת ב-_submit ולא נשארת unhandled");
 assert(app.includes("VERSION_UPDATE_RESUME_FAILED:"), "כישלון resume נכתב לקונסול");
 assert(app.includes("localStorage.removeItem(GI_VERSION_UPDATE_RESUME_KEY)"), "logout מוחק סמן גם מ-localStorage");
 const resumeFn = sliceBetween(app, "async function resumeSessionAfterVersionUpdate(){", "const _uiInit");
 assert(resumeFn.includes('UI.goView("dashboard")'), "אחרי עדכן נפתח הדשבורד");
 assert(!resumeFn.includes("UI.goView(view)"), "אחרי עדכן לא חוזרים למסך הקודם");
-assert(app.includes('const GI_RELEASE_STAMP = "20261129-peer-michal-v1"'), "חותמת קבצים לפרסום");
+assert(resumeFn.includes("skipShiftCheck: true"), "עדכון גרסה לא מפעיל שוב חסימת משמרת");
+assert(resumeFn.includes("agentsForVersionUpdateResume"), "ממתינים לרשימת הנציגים לפני מסך כניסה");
+assert(app.includes("if(options.skipShiftCheck !== true)"), "חסימת משמרת נשארת בכניסה רגילה");
+assert(app.includes('const GI_RELEASE_STAMP = "20261129-resume-dashboard-v1"'), "חותמת קבצים לפרסום");
 assert(app.includes("window.__GI_RELEASE_STAMP = GI_RELEASE_STAMP"), "חותמת חשופה לחלון");
 assert(app.includes("stamp: String(window.__GI_RELEASE_STAMP || \"\").trim()"), "העדכון זוכר את חותמת הקבצים");
 assert(app.includes("wanted !== live"), "קובץ ישן לא מסומן כגרסה שנראתה");
@@ -102,7 +106,7 @@ assert(app.includes("האתר עדיין מתעדכן. פרסום הגרסה י�
 console.log("\n4) כניסה רגילה לא השתנתה");
 assert(app.includes("Auth._submit = async function()"), "מסלול שם משתמש/PIN נשאר");
 assert(app.includes("_verifyPendingMfa"), "מסלול MFA נשאר");
-assert(app.includes("skipMfa: true,\n          quietResume: true"), "quietResume רק ב-resume של עדכון");
+assert(app.includes("skipMfa: true,\n          skipShiftCheck: true,\n          quietResume: true"), "quietResume רק ב-resume של עדכון");
 assert(app.includes("if(!username) return this._setError('נא להזין שם משתמש')"), "ולידציית שם משתמש בכניסה נשארה");
 assert(app.includes("if(!pin) return this._setError('נא להזין קוד כניסה')"), "ולידציית PIN בכניסה נשארה");
 

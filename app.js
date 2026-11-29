@@ -109,7 +109,7 @@
   // ===== /GI-WORKDAYS =======================================================
 
   const BUILD = "20261007-lead-dup-v1";
-  const GI_RELEASE_STAMP = "20261129-peer-michal-v1";
+  const GI_RELEASE_STAMP = "20261129-resume-dashboard-v1";
   try { window.__GI_RELEASE_STAMP = GI_RELEASE_STAMP; } catch(_e) {}
   /* שם שמופיע בטפסי הצעה בשדות סוכן מטפל / סוכן הביטוח. לא שם הנציג שהגיש ולא נציג התפעול. */
   const GI_OFFICIAL_HANDLING_AGENT_NAME = "גרגורי יז'מסקי";
@@ -22827,6 +22827,7 @@
           try {
             if(ev?.persisted) return;
             if(peekVersionUpdateResume()) return;
+            if(hasVersionUpdateNocacheQuery()) return;
             try {
               if(sessionStorage.getItem(GI_WIZARD_SOFT_RECOVERY_KEY) === "1") return;
             } catch(_e) {}
@@ -71614,13 +71615,15 @@ const ClalRiskLifePdf = {
       if(typeof App?.ensureLoginReady === "function") await App.ensureLoginReady();
     } catch(_eReady) {}
     try {
-      const shiftBlock = getAgentShiftLoginBlock(matched);
-      if(shiftBlock.blocked){
-        try { window.__GI_FACE_LOGIN_DONE__ = false; } catch(_eDone) {}
-        try { Auth.current = null; } catch(_eCur) {}
-        try { presentAgentShiftLoginBlock(shiftBlock); } catch(_eModal) {}
-        try { Auth.lock(); } catch(_eLock) {}
-        return { ok: false, blocked: true, message: shiftBlock.message, start: shiftBlock.start || "" };
+      if(options.skipShiftCheck !== true){
+        const shiftBlock = getAgentShiftLoginBlock(matched);
+        if(shiftBlock.blocked){
+          try { window.__GI_FACE_LOGIN_DONE__ = false; } catch(_eDone) {}
+          try { Auth.current = null; } catch(_eCur) {}
+          try { presentAgentShiftLoginBlock(shiftBlock); } catch(_eModal) {}
+          try { Auth.lock(); } catch(_eLock) {}
+          return { ok: false, blocked: true, message: shiftBlock.message, start: shiftBlock.start || "" };
+        }
       }
     } catch(_e) {}
     if(options.skipMfa === true){
@@ -71788,6 +71791,28 @@ const ClalRiskLifePdf = {
   };
   try { window.__GI_FACE_ENTER__ = enterFromFaceSession; } catch(_e) {}
 
+  function settleVersionUpdateResume(){
+    window.setTimeout(() => {
+      clearVersionUpdateResume();
+      stripVersionUpdateNocacheQuery();
+    }, 8000);
+  }
+
+  async function agentsForVersionUpdateResume(){
+    try { await App.ensureLoginReady(); } catch(_e) {}
+    let agents = Array.isArray(State.data?.agents) ? State.data.agents : [];
+    if(agents.length) return agents;
+    try { if(App._bootPromise) await App._bootPromise; } catch(_e) {}
+    agents = Array.isArray(State.data?.agents) ? State.data.agents : [];
+    if(agents.length) return agents;
+    try {
+      App._loginReady = false;
+      App._loginReadyPromise = null;
+      await App.ensureLoginReady();
+    } catch(_e) {}
+    return Array.isArray(State.data?.agents) ? State.data.agents : [];
+  }
+
   async function resumeSessionAfterVersionUpdate(){
     const snap = readStoredVersionUpdateResumeSnap() || snapFromLastSessionUserKey();
     if(!snap){
@@ -71795,8 +71820,7 @@ const ClalRiskLifePdf = {
       return false;
     }
     try {
-      try { await App.ensureLoginReady(); } catch(_e) {}
-      const agents = Array.isArray(State.data?.agents) ? State.data.agents : [];
+      const agents = await agentsForVersionUpdateResume();
       const sid = safeTrim(snap.id);
       const label = safeTrim(snap.name);
       const user = safeTrim(snap.username);
@@ -71819,14 +71843,16 @@ const ClalRiskLifePdf = {
         }
         await completeAgentLogin(matched, {
           skipMfa: true,
+          skipShiftCheck: true,
           quietResume: true,
           loginAlreadyLogged: true,
           loginDetailText: "version_update"
         });
+        try { document.body.classList.remove("lcAuthLock"); } catch(_e) {}
+        try { Auth.unlock(); } catch(_e) {}
         try { UI.goView("dashboard"); } catch(_e) {}
-        clearVersionUpdateResume();
         try { window.dispatchEvent(new CustomEvent("gi:app-login-ready", { detail:{ source:"version-update-resume" } })); } catch(_e) {}
-        stripVersionUpdateNocacheQuery();
+        settleVersionUpdateResume();
         return true;
       }
       const role = safeTrim(snap.role);
@@ -71840,8 +71866,7 @@ const ClalRiskLifePdf = {
         try { void AttendanceClock.onAuthenticated(); } catch(_e) {}
         try { window.dispatchEvent(new CustomEvent("gi:app-login-ready", { detail:{ source:"version-update-resume" } })); } catch(_e) {}
         try { UI.goView("dashboard"); } catch(_e) {}
-        clearVersionUpdateResume();
-        stripVersionUpdateNocacheQuery();
+        settleVersionUpdateResume();
         return true;
       }
       clearVersionUpdateResume();
@@ -109935,24 +109960,13 @@ ${inner}
       await navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" });
       if(!window.__GI_SW_RELOAD_BOUND){
         window.__GI_SW_RELOAD_BOUND = true;
-        // עדכן unregisters the SW then reloads. The new page's first claim fires
-        // controllerchange AFTER resume already succeeded and stripped ?nocache= —
-        // a reload here is a plain F5 and dumps the user on the login screen.
-        let hadController = !!navigator.serviceWorker.controller;
+        // אחרי «עדכן» ה-SW החדש עושה claim. רענון נוסף כאן הוא F5 בלי הסמן
+        // וזורק למסך הכניסה. אין רענון אוטומטי.
         navigator.serviceWorker.addEventListener("controllerchange", () => {
           try {
-            if(window.__GI_SW_RELOADED) return;
             if(typeof window.peekVersionUpdateResume === "function" && window.peekVersionUpdateResume()) return;
             if(typeof window.__GI_HAS_AUTH_CURRENT === "function" && window.__GI_HAS_AUTH_CURRENT()) return;
-            if(!hadController){
-              hadController = true;
-              return;
-            }
-            window.__GI_SW_RELOADED = true;
-            window.location.reload();
-          } catch(_e) {
-            // שגיאת scope לא תגרום ל-reload שזורק למסך כניסה
-          }
+          } catch(_e) {}
         });
       }
     } catch(err){
