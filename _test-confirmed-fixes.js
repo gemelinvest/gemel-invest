@@ -176,7 +176,9 @@ assert(probed.__giCapture.PolicyCancel !== "Client", "a form without a client bo
 assert(probed.__giCapture.ExistPReduce === "1", "partial health cancellation marks the reduce checkbox");
 
 assert(arrival.includes("const purchasePolicies = listNewPolicies(payload);"), "arrival pack is withheld when no purchase products remain");
-assert(navy.includes("--gi-sidebar-mosaic") && navy.includes("background-repeat: no-repeat") && navy.includes("rgba(0,0,0,.5) 68%"), "sidebar mosaic is a few large graded shapes");
+const sidebarMosaic = navy.slice(navy.indexOf("--gi-sidebar-mosaic"), navy.indexOf("--gi-login-wave-panel"));
+assert(sidebarMosaic.includes("viewBox='0 0 280 220'") && (sidebarMosaic.match(/%3Crect /g) || []).length >= 17 && !sidebarMosaic.includes("width='168'") && !sidebarMosaic.includes("fill-opacity='.28'"), "sidebar mosaic is a full glass field, not a few large shapes");
+assert(navy.includes("background-repeat: no-repeat") && navy.includes("rgba(0,0,0,.75) 100%"), "the bottom mosaic stays visible and only softens at its top edge");
 assert(navy.includes("z-index: 0") && navy.includes("z-index: 1"), "menu labels stay above the mosaic");
 assert(css.includes(".cfFile__documentsPreviewBody") && css.includes("scrollbar-width: none"), "document preview scrollbar track is hidden");
 assert(css.includes("overflow: auto"), "document preview still scrolls");
