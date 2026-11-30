@@ -9516,6 +9516,32 @@
       && (/id_number|birth_date|id_issue_date/.test(msg));
   }
 
+  function isCampaignLeadAssigneeIdsSchemaError(raw){
+    const msg = safeTrim(raw).toLowerCase();
+    return /campaign_leads/.test(msg)
+      && (/schema cache/.test(msg) || /could not find the/.test(msg))
+      && /additional_agent_ids/.test(msg);
+  }
+
+  function campaignLeadAdditionalAgentIds(lead){
+    const ids = [];
+    const seen = new Set();
+    normalizeCampaignLeadAdditionalAgents(lead && lead.additionalAgents).forEach((agent) => {
+      const id = safeTrim(agent && agent.id);
+      if(!id || seen.has(id)) return;
+      seen.add(id);
+      ids.push(id);
+    });
+    return ids;
+  }
+
+  function campaignLeadRowWithAssigneeIds(row, lead, include){
+    if(include !== true || !row || typeof row !== "object") return row;
+    const next = Object.assign({}, row);
+    next.additional_agent_ids = campaignLeadAdditionalAgentIds(lead);
+    return next;
+  }
+
   function showCampaignLeadToast(title, text, variant = "warn"){
     try {
       window.showToast?.({
@@ -20059,9 +20085,10 @@
       const pageSize = 1000;
       const maxRows = 25000;
       const agentIds = useMineScope ? [...getCampaignLeadSessionAgentIds()].filter(Boolean) : [];
-      const descriptionPatterns = useMineScope ? campaignLeadMineDescriptionPatterns() : [];
+      const assigneeIndex = !!(options && options.assigneeIndex) && useMineScope && agentIds.length > 0;
+      const descriptionPatterns = useMineScope && !assigneeIndex ? campaignLeadMineDescriptionPatterns() : [];
       const runAssigned = phase !== "description" || !useMineScope;
-      const runDescription = useMineScope && phase !== "assigned";
+      const runDescription = useMineScope && !assigneeIndex && phase !== "assigned";
       if(useMineScope && phase === "assigned" && !agentIds.length) return { ok: true, data: [] };
       if(useMineScope && phase === "description" && !descriptionPatterns.length) return { ok: true, data: [] };
       if(useMineScope && !agentIds.length && !descriptionPatterns.length) return { ok: true, data: [] };
@@ -20092,7 +20119,11 @@
             .select(selectExpr)
             .order("created_at", { ascending: false })
             .range(from, to);
-          if(useMineScope && !extraFilter && agentIds.length) builder = builder.in("assigned_agent_id", agentIds);
+          const safeAgentIds = agentIds.filter((id) => /^[A-Za-z0-9_-]+$/.test(String(id)));
+          if(assigneeIndex && !extraFilter && safeAgentIds.length === agentIds.length && safeAgentIds.length){
+            const idList = safeAgentIds.join(",");
+            builder = builder.or("assigned_agent_id.in.(" + idList + "),additional_agent_ids.ov.{" + idList + "}");
+          } else if(useMineScope && !extraFilter && agentIds.length) builder = builder.in("assigned_agent_id", agentIds);
           if(descriptionIlike) builder = builder.ilike("description", descriptionIlike);
           const { data, error } = await this.withRetry(
             () => builder,
@@ -20106,7 +20137,11 @@
             + "&order=created_at.desc"
             + "&offset=" + from
             + "&limit=" + pageSize;
-          if(useMineScope && !extraFilter && agentIds.length){
+          const safeAgentIds = agentIds.filter((id) => /^[A-Za-z0-9_-]+$/.test(String(id)));
+          if(assigneeIndex && !extraFilter && safeAgentIds.length === agentIds.length && safeAgentIds.length){
+            const idList = safeAgentIds.map((id) => encodeURIComponent(id)).join(",");
+            path += "&or=(assigned_agent_id.in.(" + idList + "),additional_agent_ids.ov.{" + idList + "})";
+          } else if(useMineScope && !extraFilter && agentIds.length){
             path += "&assigned_agent_id=in.(" + agentIds.map((id) => encodeURIComponent(id)).join(",") + ")";
           }
           if(descriptionIlike){
@@ -74398,6 +74433,24 @@ const CampaignLeadsStore = {
       return this.customerFieldsInDb;
     },
 
+    assigneeIdsInDb: null,
+    _assigneeIdsProbeDone: false,
+    async probeAssigneeIdsInDb(force = false){
+      if(this._assigneeIdsProbeDone && !force) return this.assigneeIdsInDb === true;
+      this._assigneeIdsProbeDone = true;
+      try {
+        const client = Storage.getClient();
+        const { error } = await client
+          .from(SUPABASE_TABLES.campaignLeads)
+          .select("additional_agent_ids")
+          .limit(0);
+        this.assigneeIdsInDb = !error;
+      } catch(_e) {
+        this.assigneeIdsInDb = false;
+      }
+      return this.assigneeIdsInDb === true;
+    },
+
     /* GI-PERF 2026-07-31 (שלב ו'): מזין את הרשימה מהמטמון המקומי כדי שהמסך
        יוכל להיצבע לפני שהרשת עונה. אותו מטמון כבר שימש כ-mergeBase בתוך
        _fetchAllImpl — רק אף אחד לא צייר ממנו. */
@@ -74454,7 +74507,7 @@ const CampaignLeadsStore = {
     },
 
     async __fetchAllImpl(scope){
-      const skipDescription = this._skipDescriptionForFetch === true;
+      let skipDescription = this._skipDescriptionForFetch === true;
       this._skipDescriptionForFetch = false;
       const gen = (this._fetchWriteSeq = (Number(this._fetchWriteSeq) || 0) + 1);
       this.lastError = "";
@@ -74482,8 +74535,11 @@ const CampaignLeadsStore = {
       }
       this._readSessionMissing = false;
       await this.probeCustomerFieldsInDb();
+      await this.probeAssigneeIdsInDb();
+      if(scope === "mine" && this.assigneeIdsInDb === true) skipDescription = true;
       const loadRows = async (phase) => {
-        const opts = phase ? { phase } : undefined;
+        const opts = phase ? { phase } : {};
+        if(scope === "mine" && this.assigneeIdsInDb === true) opts.assigneeIndex = true;
         let loaded = await Storage.loadCampaignLeadRows(scope, campaignLeadSelectColumns(this.customerFieldsInDb), opts);
         if(!loaded.ok && this.customerFieldsInDb !== false){
           this.customerFieldsInDb = false;
@@ -74639,15 +74695,26 @@ const CampaignLeadsStore = {
       if(this.customerFieldsInDb === null){
         await this.probeCustomerFieldsInDb();
       }
+      await this.probeAssigneeIdsInDb();
       const saveOptions = {
         retries: Math.max(1, Number(options.retries || 1) || 1),
         timeoutMs: Math.max(3000, Number(options.timeoutMs || 8000) || 8000)
       };
-      let row = mapCampaignLeadToDb(normalized);
+      const rowForSave = (includeCustomerFields) => campaignLeadRowWithAssigneeIds(
+        mapCampaignLeadToDb(normalized, includeCustomerFields === false ? { includeCustomerFields: false } : {}),
+        normalized,
+        this.assigneeIdsInDb === true
+      );
+      let row = rowForSave(true);
       let save = await Storage.upsertSingleRow(SUPABASE_TABLES.campaignLeads, row, saveOptions);
+      if(!save.ok && isCampaignLeadAssigneeIdsSchemaError(save.error)){
+        this.assigneeIdsInDb = false;
+        delete row.additional_agent_ids;
+        save = await Storage.upsertSingleRow(SUPABASE_TABLES.campaignLeads, row, saveOptions);
+      }
       if(!save.ok && isCampaignLeadCustomerFieldsSchemaError(save.error)){
         this.customerFieldsInDb = false;
-        row = mapCampaignLeadToDb(normalized, { includeCustomerFields: false });
+        row = rowForSave(false);
         save = await Storage.upsertSingleRow(SUPABASE_TABLES.campaignLeads, row, saveOptions);
       } else if(save.ok && this.customerFieldsInDb === null){
         this.customerFieldsInDb = true;
@@ -84414,6 +84481,35 @@ const CampaignLeadsStore = {
     dayFilter: "",      // YYYY-MM-DD; empty = today; "ALL" = all time
     statusFilter: "all",
     _midnightTimer: null,
+    _refreshCooldownMs: 30000,
+    _refreshBusy: false,
+    _refreshLockedUntil: 0,
+    _refreshUnlockTimer: null,
+
+    _refreshButtonIsLocked(){
+      return this._refreshBusy === true || Date.now() < (Number(this._refreshLockedUntil) || 0);
+    },
+
+    _paintRefreshButton(){
+      const btn = this.els && this.els.btnRefresh;
+      if(!btn) return;
+      const busy = this._refreshBusy === true;
+      const cooling = !busy && Date.now() < (Number(this._refreshLockedUntil) || 0);
+      btn.disabled = busy || cooling;
+      btn.textContent = busy ? "מרענן" : "רענון";
+      btn.setAttribute("aria-busy", busy ? "true" : "false");
+    },
+
+    _armRefreshCooldown(){
+      this._refreshLockedUntil = Date.now() + this._refreshCooldownMs;
+      if(this._refreshUnlockTimer) clearTimeout(this._refreshUnlockTimer);
+      const wait = Math.max(0, this._refreshLockedUntil - Date.now());
+      this._refreshUnlockTimer = setTimeout(() => {
+        this._refreshUnlockTimer = null;
+        this._paintRefreshButton();
+      }, wait + 30);
+      this._paintRefreshButton();
+    },
 
     _currentDayIL(){
       return currentCampaignLeadDateIL();
@@ -84723,13 +84819,26 @@ const CampaignLeadsStore = {
     },
 
     async refresh(showToast){
-      const r = await CampaignLeadsStore.fetchAll({ scope: "mine" });
-      if(!this._myLeadsViewStillOpen()) return r;
-      if(!r.ok) this.showAlert(r.error || "שגיאה בטעינה", "err");
-      else this.showAlert("");
-      this.renderList();
-      if(showToast && typeof toast === "function" && r.ok) toast("עודכן");
-      return r;
+      const manual = showToast === true;
+      if(manual && this._refreshButtonIsLocked()) return { ok: true, locked: true };
+      if(manual){
+        this._refreshBusy = true;
+        this._paintRefreshButton();
+      }
+      try {
+        const r = await CampaignLeadsStore.fetchAll({ scope: "mine" });
+        if(!this._myLeadsViewStillOpen()) return r;
+        if(!r.ok) this.showAlert(r.error || "שגיאה בטעינה", "err");
+        else this.showAlert("");
+        this.renderList();
+        if(showToast && typeof toast === "function" && r.ok) toast("עודכן");
+        return r;
+      } finally {
+        if(manual){
+          this._refreshBusy = false;
+          this._armRefreshCooldown();
+        }
+      }
     },
 
     async render(){
@@ -84738,6 +84847,7 @@ const CampaignLeadsStore = {
         this._syncDayInput();
       }
       this.scheduleMidnightReset();
+      this._paintRefreshButton();
       try { CampaignLeadsStore.hydrateFromCacheIfEmpty(); } catch(_e) {}
       try { this.renderList(); } catch(_e) {}
       void this.refresh(false).then(() => {
