@@ -330,7 +330,14 @@ assert.strictEqual((app.match(/campaignLeadCreatedByName\(lead, safeTrim\(Auth\.
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 assert.ok(html.includes('id="navMeetings"'));
 assert.ok(html.includes('id="view-meetings"'));
-assert.ok(html.includes("gi-meetings.js?v=20261126-meetings-assign-v22"));
+assert.ok(html.includes("gi-meetings.js?v=20261201-meetings-file-v23"));
+assert.ok(html.includes('id="customerFullCreateMeetingBtn"'), "customer file has create meeting");
+assert.ok(html.includes("יצירת פגישה"), "create meeting label");
+const meetBtnAt = html.indexOf('id="customerFullCreateMeetingBtn"');
+const meetBtn = html.slice(Math.max(0, meetBtnAt - 120), meetBtnAt + 220);
+assert.ok(!meetBtn.includes("display:none"), "create meeting stays visible for every account");
+assert.ok(app.includes("customerFullCreateMeetingBtn"), "customer file wires the button");
+assert.ok(app.includes("MeetingsUI.openForCustomer"), "the button opens the existing meeting form");
 
 const phone = fs.readFileSync(path.join(root, "phone/phone.js"), "utf8");
 assert.ok(phone.includes("is-pension"));
@@ -816,6 +823,71 @@ if (fs.existsSync(sampleDir)) {
   assert.strictEqual(reopened, 1, "a leftover token is replaced before the meeting is written");
   sandbox.GI_MEETINGS_HOST.reopenSession = function () { return Promise.resolve(""); };
   assert.strictEqual(await ui.creatorIdForRow({ id: "a_me", name: "נועה" }), "a_me", "a failed reopen still writes the signed-in agent");
+  const agentMade = {
+    id: "pm-file",
+    created_by_id: "ag-file",
+    created_by_name: "יוסי נציג",
+    assignee_id: "ag2",
+    assignee_name: "דנה",
+    customer_name: "דנה לקוחה",
+    id_number: "25874196",
+    meeting_date: "2026-12-02",
+    answers: { phone: "050-1234567", address: "חיפה", premium: 80, salaryOver10k: true },
+    notes: "מהתיק",
+    status: "open"
+  };
+  signIn({ id: "m1", name: "דנה מנהלת", role: "manager" }, { manager: true });
+  sandbox.GI_MEETINGS_HOST.client = function () { return meetingsClient([agentMade]); };
+  await ui.render();
+  assert.ok(view.innerHTML.includes("דנה לקוחה"), "manager sees the meeting an agent assigned");
+  assert.ok(view.innerHTML.includes("יוסי נציג"), "manager sees who scheduled it");
+  assert.ok(view.innerHTML.includes("דנה"), "manager sees the assignee");
+  assert.ok(view.innerHTML.includes("050-1234567"), "manager sees the customer phone");
+  assert.ok(!view.innerHTML.includes("הקמת פגישה חדשה"), "manager board still has no create button");
+  signIn({ id: "ag2", name: "דנה", role: "agent" }, {});
+  await ui.render();
+  assert.ok(view.innerHTML.includes("דנה לקוחה"), "assignee sees the meeting on their board");
+  assert.ok(view.innerHTML.includes("לקוחות ששויכו אליך"), "assignee section stays");
+  signIn({ id: "ag-other", name: "אחר", role: "agent" }, {});
+  await ui.render();
+  assert.ok(!view.innerHTML.includes("דנה לקוחה"), "another agent does not see the meeting");
+  signIn({ id: "ag-file", name: "יוסי נציג", role: "agent" }, {});
+  assert.strictEqual(ui.openForCustomer({
+    id: "cust-1",
+    fullName: "דנה לקוחה",
+    idNumber: "025874196",
+    phone: "050-1234567",
+    city: "חיפה"
+  }), true);
+  await ui.render();
+  assert.ok(view.innerHTML.includes("הקמת פגישה"), "customer file opens the existing meeting form");
+  assert.ok(view.innerHTML.includes("דנה לקוחה"), "form shows the open customer");
+  assert.ok(view.innerHTML.includes("025874196"), "form shows the customer id");
+  assert.ok(view.innerHTML.includes("האם השכר שלך מעל 10 אלף"), "form keeps the surveyor questions");
+  assert.ok(view.innerHTML.includes("שיוך לנציג"), "form keeps the agent picker");
+  assert.ok(view.innerHTML.includes('name="meetingDate"'), "form keeps the meeting date");
+  assert.ok(!view.innerHTML.includes("טעינת קובץ לקוחות"), "the form does not add workbook load");
+  signIn({ id: "m9", name: "מנהל תיק", role: "manager" }, { manager: true });
+  assert.strictEqual(ui.openForCustomer({
+    id: "cust-2",
+    fullName: "משה כהן",
+    idNumber: "123456782",
+    phone: "052-0000000"
+  }), true);
+  await ui.render();
+  assert.ok(view.innerHTML.includes("הקמת פגישה"), "manager keeps the customer-file form");
+  assert.ok(view.innerHTML.includes("משה כהן"), "manager form shows the customer");
+  assert.ok(!view.innerHTML.includes("הקמת פגישה חדשה"), "manager home button stays hidden");
+  sandbox.GI_MEETINGS_HOST.auth = function () {
+    return {
+      current: null,
+      isAdmin: function () { return false; },
+      isManager: function () { return false; },
+      isTeamManager: function () { return false; },
+      isReferent: function () { return false; }
+    };
+  };
+  assert.strictEqual(ui.openForCustomer({ id: "cust-3", fullName: "בלי כניסה" }), false, "a signed-out user cannot open the form");
   console.log("gi-meetings tests ok");
 })().catch((err) => {
   console.error(err);

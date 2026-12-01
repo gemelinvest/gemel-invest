@@ -44941,6 +44941,16 @@ body.lcHmoDdOpen .lcWizard .lcStep1UnifiedSection{
   border-color: #5f8fdc;
 }
 .cfFileActionBtn--purchase:active{ background: #5584d0; border-color: #5584d0; }
+.cfFileActionBtn--meeting{
+  color: #1e3a7a;
+  border-color: rgba(42,92,245,.28);
+  background: #eaf2ff;
+}
+.cfFileActionBtn--meeting:hover{
+  background: #d8e8ff;
+  border-color: #2a5cf5;
+  color: #071540;
+}
 .cfFileActionBtn--reschedule{
   color: #1e3a7a;
   border-color: rgba(42,92,245,.28);

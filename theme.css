@@ -5524,6 +5524,18 @@ body.view-campaignLeads-active .content:not(#\9):not(#\9){
   color: #fff !important;
 }
 
+.cfFileActionBtn--meeting:not(#\9):not(#\9){
+  background: var(--gi-surface) !important;
+  border-color: rgba(56,112,237,.35) !important;
+  color: var(--gi-primary) !important;
+}
+
+.cfFileActionBtn--meeting:hover:not(#\9):not(#\9){
+  background: var(--gi-primary-soft) !important;
+  border-color: var(--gi-primary) !important;
+  color: var(--gi-primary) !important;
+}
+
 .cfFileActionBtn--edit:not(#\9):not(#\9){
   background: var(--gi-surface) !important;
   border-color: var(--gi-border) !important;
