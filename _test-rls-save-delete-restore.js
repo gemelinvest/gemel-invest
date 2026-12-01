@@ -105,15 +105,18 @@ assert(saveCust.includes("if(!verifiedOnServer)"), "finish verifies the customer
 assert(saveCust.includes("ההצעה נשארה ברשימת ההצעות"), "failed finish keeps the proposal");
 assert(saveCust.includes("_purgeProposalFromServer"), "draft purge only after verified save");
 
-console.log("\n6) כניסה PIN לא נשברת, סשן מנסה שוב, 401 נופל חזרה ל-anon");
+console.log("\n6) כניסה PIN לא נשברת, סשן מנסה שוב, 401 משחזר JWT ולא נופל ל-anon");
 assert(app.includes("Best-effort Auth session"), "PIN login stays best-effort");
 assert(app.includes("A failed session must not block PIN login"), "failed session does not block login");
 assert(app.includes("await openAgentSession(matched, Auth._sessionPin"), "login still awaits session");
 assert(app.includes("return await tryOpen()"), "session open retries once");
 assert(extractMethod(app, "isAuthTokenError").includes("401"), "detects expired/invalid JWT");
 assert(extractMethod(app, "dropLocalAuthSession").includes('scope: "local"'), "clears only the local session");
-assert(extractMethod(app, "upsertSingleRow").includes("_retriedAnon"), "customer/proposal upsert retries after 401");
+assert(extractMethod(app, "upsertSingleRow").includes("_retriedAuth"), "customer/proposal upsert retries after a recovered session");
+assert(!extractMethod(app, "upsertSingleRow").includes("_retriedAnon"), "customer upsert does not retry as anon");
 assert(extractMethod(app, "restRequest").includes("res.status === 401"), "REST retries after 401");
+assert(extractMethod(app, "restRequest").includes("_retriedAuth"), "REST retries with a recovered session");
+assert(!extractMethod(app, "restRequest").includes("_retriedAnon"), "REST does not drop to anon after 401");
 
 console.log("\n7) לוגיקת דשבורד / פרמיה לא זזה");
 assert(app.includes("wizardSaleAfterDiscount(p)"), "month/today still use after-discount");

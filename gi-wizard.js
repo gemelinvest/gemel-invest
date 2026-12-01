@@ -32395,6 +32395,7 @@ if(path === "birthDate"){
       const finishStartedAt = Date.now();
       this.showFinishFlow();
       SaveStatusUI.show('loading', 'שומר לקוח לשרת…', 'המערכת מאמתת את הנתונים ושומרת אותם כעת ב-Supabase.');
+      try { await Storage.recoverAuthSession?.(); } catch(_sess) {}
       let saved = null;
       try{
         if(this.isElementaryReferralAgentSetupFlow()){
@@ -32635,6 +32636,11 @@ if(path === "birthDate"){
     },
 
     async saveCompletedCustomer(){
+      try { await Storage.recoverAuthSession?.(); } catch(_sess) {}
+      const saveToken = safeTrim(await Storage.getAuthAccessToken?.());
+      if(!saveToken){
+        throw new Error('החיבור לשרת פג. התנתק והתחבר מחדש, ואז שמור שוב.');
+      }
       let payload = this.enrichWizardPayloadForCustomerSave(this.getOperationalPayload());
       const primary = payload?.primary || {};
       const isPurchaseFlow = this.isCustomerPurchaseMode();
@@ -32849,7 +32855,9 @@ if(path === "birthDate"){
             silent: true,
             skipNormalize: true,
             lightShadows: true,
-            yieldUi: true
+            yieldUi: true,
+            skipMeta: true,
+            skipServerMerge: true
           });
           const soft = await verifyCustomerExists(record.id);
           if(soft.ok){
