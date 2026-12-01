@@ -97,7 +97,7 @@ assert(complete.includes("options.skipMfa === true && (safeTrim(options.desktopS
 console.log("\n4) browsers fetch the new files");
 assert(html.includes("giCustSess=1"), "index.html asks browsers to load the session recovery");
 assert(app.includes('"&giCustSess=1"'), "wizard href cache bust");
-assert(app.includes('const GI_RELEASE_STAMP = "20261201-customer-save-session-v1"'), "publish stamp moved");
+assert(app.includes('const GI_RELEASE_STAMP = "20261201-cpu-dashboard-v1"'), "publish stamp moved");
 const sw = fs.readFileSync(path.join(ROOT, "service-worker.js"), "utf8");
 assert(sw.includes("cust-sess-v1"), "service worker cache moved");
 
