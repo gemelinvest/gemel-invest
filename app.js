@@ -27853,9 +27853,20 @@ UsersGateUI.init();
         const rec = this.current();
         if(!rec || !Auth.current) return;
         if(typeof MeetingsUI === "undefined" || typeof MeetingsUI.openForCustomer !== "function") return;
-        if(!MeetingsUI.openForCustomer(rec)) return;
+        let opened = false;
+        try { opened = MeetingsUI.openForCustomer(rec) === true; } catch(_eOpen) { opened = false; }
+        if(!opened) return;
         this.close();
-        UI.goView("meetings", { syncRender: true });
+        /* forceRender: the file can sit on top of פגישות. goView then sees
+           the view as already open and returns before any paint. */
+        UI.goView("meetings", { syncRender: true, forceRender: true });
+        try { if(typeof MeetingsUI.paint === "function") MeetingsUI.paint(); } catch(_ePaint) {}
+        try {
+          const scroller = document.querySelector("section.content");
+          if(scroller) scroller.scrollTop = 0;
+          const meet = document.getElementById("view-meetings");
+          if(meet && typeof meet.scrollIntoView === "function") meet.scrollIntoView({ block: "start" });
+        } catch(_eScroll) {}
       });
       this.bindCustomerDocPinchZoom();
       on(this.els.body, "click", async (ev) => {
@@ -109488,6 +109499,45 @@ ${inner}
   OpsDashboardUI.init();
   GlobalSearch.init();
 
+  window.GI_MEETINGS_HOST = {
+    auth: function(){ return Auth; },
+    state: function(){ return State; },
+    client: function(){ try { return Storage.getClient(); } catch(_e){ return null; } },
+    supabaseUrl: SUPABASE_URL,
+    supabaseKey: SUPABASE_PUBLISHABLE_KEY,
+    escapeHtml: escapeHtml,
+    safeTrim: safeTrim,
+    getAgentOfficeBranch: getAgentOfficeBranch,
+    normalizeIdValue: normalizeIdValue,
+    findCustomerByIdNumber: findCustomerByIdNumber,
+    uploadBlob: function(customerId, kind, file){ return GiCustomerFileStore.uploadBlob(customerId, kind, file); },
+    toast: function(msg){ try { if(window.showToast) window.showToast(msg); } catch(_e){} },
+    reopenSession: async function(){
+      try {
+        const pin = safeTrim(Auth?._sessionPin);
+        const secret = safeTrim(Auth?._faceDesktopSecret);
+        if(!pin && !secret) return "";
+        let matched = null;
+        try { matched = findAgentRecordForSession(); } catch(_e) {}
+        if(!matched){
+          matched = {
+            id: safeTrim(Auth?.current?.id),
+            username: safeTrim(Auth?.current?.username),
+            name: safeTrim(Auth?.current?.name)
+          };
+        }
+        const opened = await openAgentSession(matched, pin, {
+          desktopSecret: secret,
+          sessionOnly: !secret,
+          once: true
+        });
+        return safeTrim(opened?.access_token);
+      } catch(_e) {
+        return "";
+      }
+    }
+  };
+
 })();
 
 
@@ -111419,45 +111469,6 @@ ${inner}
   };
   // /PlasmaRadioBar
   try { PlasmaRadioBar.bind(); } catch(_e) {}
-
-  window.GI_MEETINGS_HOST = {
-    auth: function(){ return Auth; },
-    state: function(){ return State; },
-    client: function(){ try { return Storage.getClient(); } catch(_e){ return null; } },
-    supabaseUrl: SUPABASE_URL,
-    supabaseKey: SUPABASE_PUBLISHABLE_KEY,
-    escapeHtml: escapeHtml,
-    safeTrim: safeTrim,
-    getAgentOfficeBranch: getAgentOfficeBranch,
-    normalizeIdValue: normalizeIdValue,
-    findCustomerByIdNumber: findCustomerByIdNumber,
-    uploadBlob: function(customerId, kind, file){ return GiCustomerFileStore.uploadBlob(customerId, kind, file); },
-    toast: function(msg){ try { if(window.showToast) window.showToast(msg); } catch(_e){} },
-    reopenSession: async function(){
-      try {
-        const pin = safeTrim(Auth?._sessionPin);
-        const secret = safeTrim(Auth?._faceDesktopSecret);
-        if(!pin && !secret) return "";
-        let matched = null;
-        try { matched = findAgentRecordForSession(); } catch(_e) {}
-        if(!matched){
-          matched = {
-            id: safeTrim(Auth?.current?.id),
-            username: safeTrim(Auth?.current?.username),
-            name: safeTrim(Auth?.current?.name)
-          };
-        }
-        const opened = await openAgentSession(matched, pin, {
-          desktopSecret: secret,
-          sessionOnly: !secret,
-          once: true
-        });
-        return safeTrim(opened?.access_token);
-      } catch(_e) {
-        return "";
-      }
-    }
-  };
 
   protectUiFromInspect();
 
