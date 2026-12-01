@@ -34,6 +34,7 @@ const code = executable(sql);
 console.log("1) the file closes the open path and rewrites the role policies");
 assert(code.includes("drop policy campaign_leads_all_authenticated"), "it removes the open path");
 assert(code.includes("'referent'"), "a referent can read");
+assert(code.includes("'סוקרת'"), "a Hebrew surveyor role can read");
 assert(code.includes("'teammanager'"), "a team manager can read");
 assert(code.includes("coalesce(assigned_agent_id, '') = public.gi_jwt_agent_id()"), "anyone else is limited to an assigned lead");
 assert(code.includes("strpos(coalesce(description, ''), '\"id\":\"' || public.gi_jwt_agent_id() || '\"') > 0"), "a cross-department assignee can read the lead");
@@ -190,10 +191,16 @@ async function runDatabase(){
     const created = await db.query("select count(*)::int as n from public.campaign_leads where id = 'new'");
     assert(created.rows[0].n === 1, "a referent can insert a lead");
 
+    await asUser(db, "ref", "סוקרת", false);
+    await db.exec("insert into public.campaign_leads(id, assigned_agent_id, phone) values ('he', 'a2', '5')");
+    await db.exec("reset role");
+    const hebrew = await db.query("select assigned_agent_id from public.campaign_leads where id = 'he'");
+    assert(hebrew.rows[0].assigned_agent_id === "a2", "a Hebrew surveyor role can assign a lead to another agent");
+
     await asUser(db, "tm", "teammanager", false);
     const asTeam = await db.query("select count(*)::int as n from public.campaign_leads");
     await db.exec("reset role");
-    assert(asTeam.rows[0].n === 7, "a team manager sees every lead");
+    assert(asTeam.rows[0].n === 8, "a team manager sees every lead");
     const block = await db.query("select count(*)::int as n from pg_policies where policyname = 'z_block_anon_delete'");
     const notes = await db.query("select policyname from pg_policies where tablename = 'notes'");
     assert(block.rows[0].n === 1, "the anon delete block stays");
