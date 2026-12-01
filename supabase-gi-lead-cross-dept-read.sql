@@ -112,7 +112,11 @@ begin
     raise exception 'select policy is missing; nothing saved';
   end if;
 
-  if lower(v_qual) like '%strpos%'
+  if (
+       lower(v_qual) like '%strpos%'
+       or lower(v_qual) like '%like_escape%'
+       or v_qual like '%~~%'
+     )
      and v_qual like '%"id":"%'
      and v_qual like '%"name":"%' then
     insert into gi_rls_lead_cross_dept_read(sort_key, section, detail) values
@@ -122,10 +126,13 @@ begin
     return;
   end if;
 
-  if not (lower(v_qual) like '%strpos%' and v_qual like '%"id":"%') then
+  if not (
+       (lower(v_qual) like '%strpos%' or lower(v_qual) like '%like_escape%' or v_qual like '%~~%')
+       and v_qual like '%"id":"%'
+     ) then
     v_extra := v_extra || $id$ or (
       public.gi_jwt_agent_id() <> ''
-      and strpos(coalesce(description, ''), '"id":"' || public.gi_jwt_agent_id() || '"') > 0
+      and description like ((chr(37) || replace(replace(replace(('"id":"' || public.gi_jwt_agent_id() || '"'), chr(92), chr(92) || chr(92)), chr(37), chr(92) || chr(37)), chr(95), chr(92) || chr(95))) || chr(37)) escape chr(92)
     )$id$;
   end if;
 
@@ -136,7 +143,7 @@ begin
       where a.id = public.gi_jwt_agent_id()
         and public.gi_jwt_agent_id() <> ''
         and coalesce(btrim(a.name), '') <> ''
-        and strpos(coalesce(description, ''), '"name":"' || btrim(a.name) || '"') > 0
+        and description like ((chr(37) || replace(replace(replace(('"name":"' || btrim(a.name) || '"'), chr(92), chr(92) || chr(92)), chr(37), chr(92) || chr(37)), chr(95), chr(92) || chr(95))) || chr(37)) escape chr(92)
     )$name$;
   end if;
 
@@ -156,7 +163,7 @@ begin
     and cmd = 'SELECT';
 
   if v_after is null
-     or lower(v_after) not like '%strpos%'
+     or (lower(v_after) not like '%like_escape%' and v_after not like '%~~%')
      or v_after not like '%"id":"%'
      or v_after not like '%"name":"%' then
     raise exception 'the cross-department read was not installed; nothing saved';

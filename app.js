@@ -74445,7 +74445,11 @@ const CampaignLeadsStore = {
         if(hasInbox) return true;
         if(scope === "mine"){
           const aid = String(l.assignedAgentId || "");
-          if(myIds.has(aid)) return this._noteMineMiss(id);
+          if(myIds.has(aid)){
+            // תשובה ריקה לגמרי היא טעינה שנכשלה בשקט, לא הוכחה שכל הלידים הועברו.
+            if(!fetched.length) return true;
+            return this._noteMineMiss(id);
+          }
           return true;
         }
         return false;
@@ -84706,9 +84710,12 @@ const CampaignLeadsStore = {
       const rows = this.filtered();
       if(this.els.badge) this.els.badge.textContent = rows.length + " לידים";
       if(!rows.length){
-        const emptyMsg = this.dayFilter === "ALL"
-          ? "אין לידים משויכים אליך"
-          : "אין לידים לתאריך זה";
+        const mineCount = this.myLeads().length;
+        const loadFailed = safeTrim(CampaignLeadsStore.lastError);
+        let emptyMsg = "אין לידים לתאריך זה";
+        if(loadFailed && mineCount === 0) emptyMsg = "הלידים לא נמחקו. הטעינה לא הצליחה.";
+        else if(this.dayFilter !== "ALL" && mineCount > 0) emptyMsg = "אין לידים לתאריך זה. יש לידים בימים אחרים — לחצו על כל הזמנים.";
+        else if(this.dayFilter === "ALL") emptyMsg = "אין לידים משויכים אליך";
         this.els.tbody.innerHTML = `<div class="lcMyLeadCards__empty muted">${emptyMsg}</div>`;
         return;
       }
