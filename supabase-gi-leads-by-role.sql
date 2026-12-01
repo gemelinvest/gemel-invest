@@ -90,7 +90,7 @@ declare
         )
         or (
           public.gi_jwt_agent_id() <> ''
-          and strpos(coalesce(description, ''), '"id":"' || public.gi_jwt_agent_id() || '"') > 0
+          and description like ((chr(37) || replace(replace(replace(('"id":"' || public.gi_jwt_agent_id() || '"'), chr(92), chr(92) || chr(92)), chr(37), chr(92) || chr(37)), chr(95), chr(92) || chr(95))) || chr(37)) escape chr(92)
         )
         or exists (
           select 1
@@ -98,7 +98,7 @@ declare
           where a.id = public.gi_jwt_agent_id()
             and public.gi_jwt_agent_id() <> ''
             and coalesce(btrim(a.name), '') <> ''
-            and strpos(coalesce(description, ''), '"name":"' || btrim(a.name) || '"') > 0
+            and description like ((chr(37) || replace(replace(replace(('"name":"' || btrim(a.name) || '"'), chr(92), chr(92) || chr(92)), chr(37), chr(92) || chr(37)), chr(95), chr(92) || chr(95))) || chr(37)) escape chr(92)
         )
         or exists (
           select 1
@@ -201,7 +201,10 @@ begin
       select 1 from pg_policies
       where schemaname = 'public' and tablename = 'campaign_leads'
         and policyname = 'campaign_leads_select_authenticated'
-        and lower(coalesce(qual, '')) like '%strpos%'
+        and (
+          lower(coalesce(qual, '')) like '%strpos%'
+          or lower(coalesce(qual, '')) like '%like_escape%'
+        )
         and lower(coalesce(qual, '')) like '%description%'
         and coalesce(qual, '') like '%"name":"%'
     ) then
@@ -234,7 +237,7 @@ begin
       where schemaname = 'public' and tablename = 'campaign_leads'
         and policyname = 'campaign_leads_select_authenticated'
         and cmd = 'SELECT'
-        and lower(coalesce(qual, '')) like '%strpos%'
+        and lower(coalesce(qual, '')) like '%like_escape%'
         and lower(coalesce(qual, '')) like '%description%'
         and coalesce(qual, '') like '%"name":"%'
     ) or not exists (
@@ -342,7 +345,7 @@ begin
         )
         or (
           public.gi_jwt_agent_id() <> ''
-          and strpos(coalesce(description, ''), '"id":"' || public.gi_jwt_agent_id() || '"') > 0
+          and description like ((chr(37) || replace(replace(replace(('"id":"' || public.gi_jwt_agent_id() || '"'), chr(92), chr(92) || chr(92)), chr(37), chr(92) || chr(37)), chr(95), chr(92) || chr(95))) || chr(37)) escape chr(92)
         )
         or exists (
           select 1
@@ -350,7 +353,7 @@ begin
           where a.id = public.gi_jwt_agent_id()
             and public.gi_jwt_agent_id() <> ''
             and coalesce(btrim(a.name), '') <> ''
-            and strpos(coalesce(description, ''), '"name":"' || btrim(a.name) || '"') > 0
+            and description like ((chr(37) || replace(replace(replace(('"name":"' || btrim(a.name) || '"'), chr(92), chr(92) || chr(92)), chr(37), chr(92) || chr(37)), chr(95), chr(92) || chr(95))) || chr(37)) escape chr(92)
         )
       )
       with check (true)
@@ -381,7 +384,7 @@ begin
       and 'authenticated' = any (roles)
       and coalesce(qual, '') like '%referent%'
       and coalesce(qual, '') like '%teammanager%'
-      and lower(coalesce(qual, '')) like '%strpos%'
+      and lower(coalesce(qual, '')) like '%like_escape%'
         and lower(coalesce(qual, '')) like '%description%'
       and coalesce(qual, '') like '%"name":"%'
       and coalesce(qual, '') !~ 'teamManager|opsAgent'
@@ -403,7 +406,7 @@ begin
       and policyname = 'campaign_leads_update_authenticated'
       and cmd = 'UPDATE'
       and coalesce(qual, '') like '%referent%'
-      and lower(coalesce(qual, '')) like '%strpos%'
+      and lower(coalesce(qual, '')) like '%like_escape%'
       and lower(coalesce(qual, '')) like '%description%'
       and coalesce(qual, '') like '%"name":"%'
       and regexp_replace(lower(coalesce(with_check, '')), '[()]', '', 'g') = 'true'

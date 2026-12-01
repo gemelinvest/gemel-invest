@@ -52,7 +52,8 @@ const mergeSrc = sliceBetween(app, "_mergeCampaignLeadFetchResults(previous, fet
 const inboxAt = mergeSrc.indexOf("if(hasInbox) return true;");
 const missAt = mergeSrc.indexOf("return this._noteMineMiss(id)");
 assert(inboxAt >= 0 && missAt > inboxAt, "inbox still keeps every unfetched lead before the miss count");
-assert(mergeSrc.includes('if(myIds.has(aid)) return this._noteMineMiss(id);'), "only the signed-in agent's own lead can be dropped");
+assert(mergeSrc.includes("if(myIds.has(aid)){") && mergeSrc.includes("return this._noteMineMiss(id);"), "only the signed-in agent's own lead can be dropped");
+assert(mergeSrc.includes("if(!fetched.length) return true;"), "an empty response does not drop the signed-in agent's leads");
 
 const context = {
   agentIds: ["a1"],
@@ -78,10 +79,16 @@ store._campaignLeadFetchHasInbox = () => context.hasInbox === true;
 
 const mineLead = { id: "L1", assignedAgentId: "a1", status: "new", customerName: "דנה" };
 let kept = store._mergeCampaignLeadFetchResults([mineLead], [], "mine");
-assert(kept.some((lead) => lead.id === "L1"), "the first mine response that misses the lead keeps it");
-assert(store._mineMissCounts.get("L1") === 1, "the first miss is recorded once");
+assert(kept.some((lead) => lead.id === "L1"), "an empty mine response keeps the lead");
+assert(!store._mineMissCounts.has("L1"), "an empty mine response does not count a miss");
 kept = store._mergeCampaignLeadFetchResults(kept, [], "mine");
-assert(!kept.some((lead) => lead.id === "L1"), "the second consecutive miss drops the lead");
+assert(kept.some((lead) => lead.id === "L1"), "a second empty mine response still keeps the lead");
+const otherMine = { id: "L4", assignedAgentId: "a1", status: "new", customerName: "נועה" };
+kept = store._mergeCampaignLeadFetchResults([mineLead], [otherMine], "mine");
+assert(kept.some((lead) => lead.id === "L1") && kept.some((lead) => lead.id === "L4"), "the first miss keeps the lead when other leads came back");
+assert(store._mineMissCounts.get("L1") === 1, "the first miss is recorded once");
+kept = store._mergeCampaignLeadFetchResults(kept, [otherMine], "mine");
+assert(!kept.some((lead) => lead.id === "L1") && kept.some((lead) => lead.id === "L4"), "the second consecutive miss drops the lead");
 assert(!store._mineMissCounts.has("L1"), "a dropped lead does not keep a miss count");
 
 store._mineMissCounts.clear();
@@ -128,6 +135,8 @@ const myUi = sliceBetween(app, "const CampaignMyLeadsUI = {", "const CampaignLea
 const missingAt = myUi.indexOf("CampaignLeadsStore._readSessionMissing");
 const emptyAt = myUi.indexOf("אין לידים משויכים אליך");
 assert(missingAt >= 0 && emptyAt > missingAt && myUi.includes('this.els.tbody.innerHTML = ""'), "a missing session still blanks the list");
+assert(myUi.includes("הלידים לא נמחקו. הטעינה לא הצליחה."), "a failed load does not say the leads were removed");
+assert(myUi.includes("יש לידים בימים אחרים"), "an empty day points at leads on other days");
 assert(app.includes("FULL_LEAD_PULL_MIN_MS: 60000"), "a full lead pull is fresh for 60 seconds");
 const fetchSrc = sliceBetween(app, "async fetchAll(options = {}){", "async _fetchAllImpl(scope){");
 assert(fetchSrc.includes("options.force !== true") && fetchSrc.includes("_fullLeadPullIsFresh()"), "a full pull is skipped unless the caller forces it");
