@@ -324,13 +324,16 @@ assert.ok(app.includes('v === "meetings"'), "referent nav");
 assert.ok(app.includes('safe !== "meetings"'), "referent goView");
 assert.ok(app.includes('safe === "meetings"'), "render meetings");
 assert.ok(app.includes("window.GI_MEETINGS_HOST"), "host");
+const meetingsHostAt = app.indexOf("window.GI_MEETINGS_HOST");
+const mainProgramEnd = app.indexOf("// ===== CHAT TOAST FIX =====");
+assert.ok(meetingsHostAt > 0 && mainProgramEnd > meetingsHostAt, "the meetings host stays inside the main program, where the signed-in user exists");
 assert.ok(app.includes("reopenSession:"), "a mismatched sign-in token is opened again before the meeting is saved");
 assert.strictEqual((app.match(/campaignLeadCreatedByName\(lead, safeTrim\(Auth\.current\?\.name\)\)/g) || []).length, 2);
 
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 assert.ok(html.includes('id="navMeetings"'));
 assert.ok(html.includes('id="view-meetings"'));
-assert.ok(html.includes("gi-meetings.js?v=20261201-meetings-file-v23"));
+assert.ok(html.includes("gi-meetings.js?v=20261201-meetings-file-v24"));
 assert.ok(html.includes('id="customerFullCreateMeetingBtn"'), "customer file has create meeting");
 assert.ok(html.includes("יצירת פגישה"), "create meeting label");
 const meetBtnAt = html.indexOf('id="customerFullCreateMeetingBtn"');
@@ -338,6 +341,9 @@ const meetBtn = html.slice(Math.max(0, meetBtnAt - 120), meetBtnAt + 220);
 assert.ok(!meetBtn.includes("display:none"), "create meeting stays visible for every account");
 assert.ok(app.includes("customerFullCreateMeetingBtn"), "customer file wires the button");
 assert.ok(app.includes("MeetingsUI.openForCustomer"), "the button opens the existing meeting form");
+assert.ok(app.includes('UI.goView("meetings", { syncRender: true, forceRender: true })'), "the form is drawn even when meetings is already the open view");
+assert.ok(app.includes("MeetingsUI.paint"), "the form is drawn without waiting for the meetings list");
+assert.ok(app.includes('document.querySelector("section.content")'), "the meetings form is scrolled into view");
 
 const phone = fs.readFileSync(path.join(root, "phone/phone.js"), "utf8");
 assert.ok(phone.includes("is-pension"));
@@ -878,6 +884,34 @@ if (fs.existsSync(sampleDir)) {
   assert.ok(view.innerHTML.includes("הקמת פגישה"), "manager keeps the customer-file form");
   assert.ok(view.innerHTML.includes("משה כהן"), "manager form shows the customer");
   assert.ok(!view.innerHTML.includes("הקמת פגישה חדשה"), "manager home button stays hidden");
+  signIn({ id: "ag-file", name: "יוסי נציג", role: "agent" }, {});
+  view.innerHTML = "<div>לוח ישן</div>";
+  let meetingsRelease;
+  sandbox.fetch = function () {
+    return new Promise(function (resolve) { meetingsRelease = resolve; });
+  };
+  sandbox.GI_MEETINGS_HOST.client = function () {
+    return {
+      from: function () {
+        return {
+          select: function () {
+            return { order: function () { return { limit: function () { return new Promise(function () {}); } }; } };
+          }
+        };
+      }
+    };
+  };
+  assert.strictEqual(ui.openForCustomer({
+    id: "cust-hang",
+    fullName: "לקוח ממתין",
+    idNumber: "111111111"
+  }), true);
+  const hungRender = ui.render();
+  assert.ok(view.innerHTML.includes("הקמת פגישה"), "the form is painted before the meetings request returns");
+  assert.ok(view.innerHTML.includes("לקוח ממתין"), "the waiting form shows the customer");
+  assert.ok(!view.innerHTML.includes("לוח ישן"), "an open meetings board is replaced by the form immediately");
+  if (meetingsRelease) meetingsRelease({ ok: false, json: function () { return Promise.resolve({}); } });
+  hungRender.catch(function () {});
   sandbox.GI_MEETINGS_HOST.auth = function () {
     return {
       current: null,

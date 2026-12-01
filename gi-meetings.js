@@ -1723,6 +1723,16 @@
       + '<button class="giMeet__btn giMeet__btn--primary" type="submit"' + (ui.busy ? " disabled" : "") + ">שיוך פגישה</button></form></div>";
   }
 
+  function liveForm() {
+    const el = root();
+    if (!el || typeof el.querySelector !== "function") return null;
+    try { return el.querySelector("#giMeetForm"); } catch (_e) { return null; }
+  }
+
+  function fileFormOpen() {
+    return ui.mode === "form" && ui.keepCustomerForm === true;
+  }
+
   function paint() {
     const el = root();
     if (!el) return;
@@ -1776,10 +1786,15 @@
       ui.board = "customers";
     }
     restoreRows();
+    /* A meeting opened from a customer file must show the form before the
+       meetings list request returns. A slow read used to leave the screen blank. */
+    if (fileFormOpen()) paint();
     await loadMeetings();
-    paint();
+    if (!fileFormOpen() || !liveForm()) paint();
     void ensureAgents().then(() => {
       if (ui.mode === "form" && ui.form) {
+        const live = liveForm();
+        if (live) readForm(live);
         ui.form.agentsLoading = false;
         ui.form.agentOpen = true;
       }
