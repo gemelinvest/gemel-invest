@@ -27765,6 +27765,7 @@ UsersGateUI.init();
       this.els.main = $("#customerFullMain");
       this.els.editBtn = $("#customerFullEditBtn");
       this.els.newPurchaseBtn = $("#customerFullNewPurchaseBtn");
+      this.els.createMeetingBtn = $("#customerFullCreateMeetingBtn");
       this.els.actionsBtn = $("#customerFullActionsBtn");
       this.els.actionsPanel = $("#customerFullActionsPanel");
       this.initFileActionsMenu();
@@ -27846,6 +27847,15 @@ UsersGateUI.init();
         const rec = this.current();
         if(!rec) return;
         void Wizard.openNewPurchaseForCustomer(rec.id);
+      });
+      on(this.els.createMeetingBtn, "click", (ev) => {
+        ev?.preventDefault?.();
+        const rec = this.current();
+        if(!rec || !Auth.current) return;
+        if(typeof MeetingsUI === "undefined" || typeof MeetingsUI.openForCustomer !== "function") return;
+        if(!MeetingsUI.openForCustomer(rec)) return;
+        this.close();
+        UI.goView("meetings", { syncRender: true });
       });
       this.bindCustomerDocPinchZoom();
       on(this.els.body, "click", async (ev) => {

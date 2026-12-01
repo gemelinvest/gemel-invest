@@ -1,8 +1,9 @@
--- GEMEL INVEST · פגישות פנסיה של הסוקרת.
+-- GEMEL INVEST · פגישות פנסיה.
 -- טבלה חדשה בלבד. לא משנה מדיניות של טבלאות קיימות.
--- בלי סשן אין שורות. מנהל רואה הכל. סוקרת רואה מה שיצרה. נציג רואה מה ששויך אליו.
--- הרצה: פעם אחת, ואפשר להריץ שוב. הרצה חוזרת מחליפה את מדיניות השורות
--- כדי שסוקרת מחוברת תוכל לשייך פגישה. פגישות קיימות לא נמחקות.
+-- בלי סשן אין שורות. מנהל רואה הכל. מי שיצר רואה את מה שיצר. נציג רואה מה ששויך אליו.
+-- משתמש מחובר יכול לפתוח פגישה רק על המזהה שלו, ולשייך אותה לנציג פעיל שקיים ברשימה.
+-- הרצה: פעם אחת, ואפשר להריץ שוב. הרצה חוזרת מחליפה את מדיניות השורות.
+-- פגישות קיימות לא נמחקות.
 -- אם יש שגיאה, להדביק את שורת ה-ERROR.
 
 create table if not exists public.gi_pension_meetings (
@@ -31,8 +32,8 @@ alter table public.gi_pension_meetings enable row level security;
 revoke all on table public.gi_pension_meetings from public, anon;
 grant select, insert, update on table public.gi_pension_meetings to authenticated;
 
--- סוקרת יכולה לפתוח פגישה על עצמה גם כשהתפקיד בטוקן הוא סוקרת / רפרנטית,
--- וגם כשהטוקן עדיין אומר "נציג" אבל שורת הסוכן כבר סוקרת.
+-- משתמש מחובר פותח פגישה רק על המזהה שלו.
+-- מנהל נשאר חריג, כמו קודם. אין פתיחה סתמית לכל שורה.
 create or replace function public.gi_meeting_writer(creator text)
 returns boolean
 language sql
@@ -43,38 +44,15 @@ as $$
   select
     public.gi_jwt_is_manager()
     or (
-      coalesce(btrim(creator), '') <> ''
+      auth.uid() is not null
+      and coalesce(btrim(creator), '') <> ''
       and (
         btrim(creator) = coalesce(public.gi_jwt_agent_id(), '')
         or exists (
           select 1
           from public.agents a
           where a.id = btrim(creator)
-            and auth.uid() is not null
             and a.auth_user_id::text = auth.uid()::text
-        )
-      )
-      and (
-        lower(btrim(coalesce(public.gi_jwt_role(), ''))) in (
-          'referent', 'סוקרת', 'רפרנטית',
-          'manager', 'admin', 'owner', 'adminlite',
-          'מנהל', 'מנהל מערכת', 'מפתח המערכת'
-        )
-        or exists (
-          select 1
-          from public.agents a
-          where lower(btrim(coalesce(a.role, ''))) in (
-            'referent', 'סוקרת', 'רפרנטית',
-            'manager', 'admin', 'owner', 'adminlite',
-            'מנהל', 'מנהל מערכת', 'מפתח המערכת'
-          )
-          and (
-            a.id = nullif(btrim(coalesce(public.gi_jwt_agent_id(), '')), '')
-            or (
-              auth.uid() is not null
-              and a.auth_user_id::text = auth.uid()::text
-            )
-          )
         )
       )
     );
@@ -82,6 +60,24 @@ $$;
 
 revoke all on function public.gi_meeting_writer(text) from public, anon;
 grant execute on function public.gi_meeting_writer(text) to authenticated;
+
+create or replace function public.gi_meeting_assignee(assignee text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.agents ag
+    where ag.id = btrim(coalesce(assignee, ''))
+      and ag.active is distinct from false
+  );
+$$;
+
+revoke all on function public.gi_meeting_assignee(text) from public, anon;
+grant execute on function public.gi_meeting_assignee(text) to authenticated;
 
 drop policy if exists gi_pension_meetings_select on public.gi_pension_meetings;
 create policy gi_pension_meetings_select
@@ -106,7 +102,10 @@ create policy gi_pension_meetings_insert
   on public.gi_pension_meetings
   for insert
   to authenticated
-  with check (public.gi_meeting_writer(created_by_id));
+  with check (
+    public.gi_meeting_writer(created_by_id)
+    and public.gi_meeting_assignee(assignee_id)
+  );
 
 drop policy if exists gi_pension_meetings_update on public.gi_pension_meetings;
 create policy gi_pension_meetings_update

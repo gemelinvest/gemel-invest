@@ -25,12 +25,15 @@ const code = sql
   .filter((line) => !line.trim().startsWith("--"))
   .join("\n");
 
-console.log("1) the assign policy accepts a surveyor and still ties the row to her");
-assert(code.includes("gi_meeting_writer"), "the insert check is the surveyor writer");
-assert(code.includes("'סוקרת'"), "a Hebrew surveyor role is accepted");
-assert(code.includes("'רפרנטית'"), "a Hebrew referent role is accepted");
+console.log("1) the assign policy ties the row to the signed-in user");
+assert(code.includes("gi_meeting_writer"), "the insert check is the meeting writer");
+assert(code.includes("gi_meeting_assignee"), "the insert check requires a real assignee");
+assert(code.includes("'סוקרת'"), "a Hebrew surveyor role is still accepted for customer lookup");
+assert(code.includes("'רפרנטית'"), "a Hebrew referent role is still accepted for customer lookup");
 assert(code.includes("a.auth_user_id::text = auth.uid()::text"), "the signed-in account link is accepted");
-assert(code.includes("with check (public.gi_meeting_writer(created_by_id))"), "insert uses that check");
+assert(code.includes("public.gi_meeting_writer(created_by_id)"), "insert uses that check");
+assert(code.includes("public.gi_meeting_assignee(assignee_id)"), "insert checks the assignee");
+assert(code.includes("auth.uid() is not null"), "a meeting still requires a signed-in account");
 assert(!/with check \(\s*true\s*\)/i.test(code), "insert is not open to every signed-in user");
 
 async function runDatabase() {
@@ -78,11 +81,12 @@ async function runDatabase() {
   await db.exec(base);
   await db.exec(code.replace(/notify\s+pgrst\s*,\s*'reload schema'\s*;/i, ""));
   await db.exec(`
-    insert into public.agents (id, name, role, auth_user_id) values
-      ('s1', 'נועה', 'referent', '11111111-1111-1111-1111-111111111111'),
-      ('s2', 'חן', 'סוקרת', '33333333-3333-3333-3333-333333333333'),
-      ('a1', 'אוריה', 'agent', '22222222-2222-2222-2222-222222222222'),
-      ('a2', 'אחר', 'agent', '44444444-4444-4444-4444-444444444444');
+    insert into public.agents (id, name, role, auth_user_id, active) values
+      ('s1', 'נועה', 'referent', '11111111-1111-1111-1111-111111111111', true),
+      ('s2', 'חן', 'סוקרת', '33333333-3333-3333-3333-333333333333', true),
+      ('a1', 'אוריה', 'agent', '22222222-2222-2222-2222-222222222222', true),
+      ('a2', 'אחר', 'agent', '44444444-4444-4444-4444-444444444444', true),
+      ('a3', 'כבוי', 'agent', '55555555-5555-5555-5555-555555555555', false);
   `);
 
   async function asUser(agent, role, manager, uid) {
@@ -135,10 +139,15 @@ async function runDatabase() {
   await asUser("a1", "agent", false, "22222222-2222-2222-2222-222222222222");
   const assigned = await db.query("select id from public.gi_pension_meetings where id = 'm1'");
   assert(assigned.rows.length === 1, "the assignee can read the meeting");
-  const agentInsert = await rejected(() => insertMeeting("m-agent", "a1", "a1"));
-  assert(/row-level security/i.test(agentInsert), "an agent cannot open a meeting");
+  await insertMeeting("m-agent", "a1", "a1");
+  const ownInsert = await db.query("select id from public.gi_pension_meetings where id = 'm-agent'");
+  assert(ownInsert.rows.length === 1, "an agent can open a meeting in their own name");
   const stolen = await rejected(() => insertMeeting("m-steal", "s1", "a1"));
-  assert(/row-level security/i.test(stolen), "an agent cannot open a meeting as the surveyor");
+  assert(/row-level security/i.test(stolen), "an agent cannot open a meeting as someone else");
+  const ghost = await rejected(() => insertMeeting("m-ghost", "a1", "nobody"));
+  assert(/row-level security/i.test(ghost), "an agent cannot assign a meeting to an unknown user");
+  const inactive = await rejected(() => insertMeeting("m-off", "a1", "a3"));
+  assert(/row-level security/i.test(inactive), "an agent cannot assign a meeting to an inactive user");
 
   await asUser("a2", "agent", false, "44444444-4444-4444-4444-444444444444");
   const hidden = await db.query("select id from public.gi_pension_meetings where id = 'm1'");

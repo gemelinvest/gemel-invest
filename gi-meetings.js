@@ -1737,12 +1737,41 @@
     } else el.innerHTML = homeHtml();
   }
 
+  function openForCustomer(customer) {
+    const who = current();
+    if (!who || !canOpen(who)) return false;
+    if (!customer || typeof customer !== "object") return false;
+    const facts = fileFacts(customer);
+    const idNumber = normalizeIsraeliId(customer.idNumber || customer.id_number);
+    const customerId = text(customer.id || customer.customerId);
+    if (!customerId && !idNumber && !facts.name) return false;
+    ui.form = {
+      idNumber: idNumber,
+      customerName: facts.name,
+      customerId: customerId,
+      phone: facts.phone,
+      address: facts.address,
+      premium: facts.premium,
+      notes: "",
+      meetingDate: "",
+      agentOpen: true,
+      agentsLoading: !agents().length,
+      fromCustomerFile: true
+    };
+    ui.mode = "form";
+    ui.note = "";
+    ui.keepCustomerForm = true;
+    return true;
+  }
+
   async function render(person) {
     if (person && typeof person === "object") screenUser = person;
     if (managerViewer(person || current())) {
-      if (ui.mode === "form") {
-        ui.mode = "home";
-        ui.form = null;
+      if (!(ui.mode === "form" && ui.keepCustomerForm)) {
+        if (ui.mode === "form") {
+          ui.mode = "home";
+          ui.form = null;
+        }
       }
       ui.board = "customers";
     }
@@ -1887,6 +1916,7 @@
       }
     }
     const source = ui.rows.find((item) => item.idNumber === normalizeIsraeliId(data.idNumber));
+    const fromFile = !!data.fromCustomerFile;
     const record = {
       id,
       created_at: new Date().toISOString(),
@@ -1903,9 +1933,9 @@
         hasGemelOrStudy: !!data.hasGemelOrStudy,
         freeMoney: !!data.freeMoney,
         maslekaApproved: !!data.maslekaApproved,
-        phone: source ? text(source.phone) : "",
-        address: source ? text(source.address) : "",
-        premium: source && source.premium ? source.premium : 0
+        phone: fromFile ? text(data.phone) : (source ? text(source.phone) : ""),
+        address: fromFile ? text(data.address) : (source ? text(source.address) : ""),
+        premium: fromFile ? (Number(data.premium) || 0) : (source && source.premium ? source.premium : 0)
       },
       notes: text(data.notes),
       masleka: report || {},
@@ -1930,6 +1960,7 @@
     await notifyAssignee(record);
     if (!saved.memory) publishAssign(record);
     ui.form = null;
+    ui.keepCustomerForm = false;
     const formsRead = record.masleka && Array.isArray(record.masleka.products) && record.masleka.products.length;
     ui.note = saved.memory
       ? "הפגישה נשמרה לסשן. הטבלה עדיין לא הותקנה."
@@ -2058,6 +2089,7 @@
     if (el.hasAttribute("data-back")) {
       ui.mode = "home";
       ui.note = "";
+      ui.keepCustomerForm = false;
       paint();
       return;
     }
@@ -2328,6 +2360,7 @@
     saveMeeting,
     unzip,
     render,
+    openForCustomer,
     watch,
     paint
   };
