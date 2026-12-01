@@ -97,7 +97,7 @@ assert(!resumeFn.includes("UI.goView(view)"), "אחרי עדכן לא חוזרי
 assert(resumeFn.includes("skipShiftCheck: true"), "עדכון גרסה לא מפעיל שוב חסימת משמרת");
 assert(resumeFn.includes("agentsForVersionUpdateResume"), "ממתינים לרשימת הנציגים לפני מסך כניסה");
 assert(app.includes("if(options.skipShiftCheck !== true)"), "חסימת משמרת נשארת בכניסה רגילה");
-assert(app.includes('const GI_RELEASE_STAMP = "20261201-customer-save-session-v1"'), "חותמת קבצים לפרסום");
+assert(app.includes('const GI_RELEASE_STAMP = "20261201-cpu-dashboard-v1"'), "חותמת קבצים לפרסום");
 assert(app.includes("window.__GI_RELEASE_STAMP = GI_RELEASE_STAMP"), "חותמת חשופה לחלון");
 assert(app.includes("stamp: String(window.__GI_RELEASE_STAMP || \"\").trim()"), "העדכון זוכר את חותמת הקבצים");
 assert(app.includes("wanted !== live"), "קובץ ישן לא מסומן כגרסה שנראתה");

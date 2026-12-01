@@ -33,6 +33,8 @@ assert(code.includes("CREATE INDEX IF NOT EXISTS idx_campaign_leads_created_at_d
 assert(code.includes("ON public.campaign_leads (created_at DESC)"), "lead index matches order by created_at descending");
 assert(code.includes("CREATE INDEX IF NOT EXISTS idx_customers_created_at"), "customer created_at index is created once");
 assert(code.includes("ON public.customers (created_at)"), "customer created_at index is the column the dashboard already filters");
+assert(code.includes("CREATE INDEX IF NOT EXISTS idx_customers_updated_at"), "customer updated_at index is created once");
+assert(code.includes("ON public.customers (updated_at)"), "customer updated_at index is the column the dashboard already filters");
 assert(code.includes("CREATE INDEX IF NOT EXISTS idx_customers_completed_at"), "customer completed_at index is created once");
 assert(code.includes("ON public.customers (completed_at)"), "completed_at index is the column the dashboard already filters");
 assert(code.includes("WHERE completed_at IS NOT NULL"), "completed_at index skips empty stamps, matching the existing null check");

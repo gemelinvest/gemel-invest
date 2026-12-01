@@ -52,7 +52,7 @@ assert(ensureBody.includes("heavyRoster && key === \"customers\""), "working-set
 console.log("\n4) dashboard exact scans stay off while the roster is heavy");
 const compareAt = app.indexOf("DashboardUI.compareServerKpis = function");
 const compareBody = app.slice(compareAt, compareAt + 1800);
-assert(compareBody.includes("!Storage.isHeavyRosterSession?.() && typeof Storage.loadDashboardMonthSalesExact"), "month exact scan skipped for heavy roster");
+assert(!compareBody.includes("loadDashboardMonthSalesExact"), "month card uses the aggregate and does not page policy files");
 assert(app.includes("if(!Storage.isHeavyRosterSession?.() && typeof Storage.loadTodaySalesAfterDiscount"), "today exact scan skipped for heavy roster");
 
 console.log("\n" + passed + " passed, " + failed + " failed");

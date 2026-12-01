@@ -109,7 +109,7 @@
   // ===== /GI-WORKDAYS =======================================================
 
   const BUILD = "20261007-lead-dup-v1";
-  const GI_RELEASE_STAMP = "20261201-customer-save-session-v1";
+  const GI_RELEASE_STAMP = "20261201-cpu-dashboard-v1";
   try { window.__GI_RELEASE_STAMP = GI_RELEASE_STAMP; } catch(_e) {}
   /* שם שמופיע בטפסי הצעה בשדות סוכן מטפל / סוכן הביטוח. לא שם הנציג שהגיש ולא נציג התפעול. */
   const GI_OFFICIAL_HANDLING_AGENT_NAME = "גרגורי יז'מסקי";
@@ -46513,7 +46513,10 @@ UsersGateUI.init();
       const force = options && options.force === true;
       const onDailySales = this._isDailySalesView();
       const cachedMoney = Number(this._todaySalesServerOverlay?.totalPremium) || 0;
-      const cachedCompaniesMatch = this._kpiCompanyRowsMatchMoney(this._todaySalesServerOverlay?.breakdown, cachedMoney);
+      const cachedCompaniesMatch = (this._todaySalesServerOverlay?.afterDiscount === true
+          && Array.isArray(this._todaySalesServerOverlay?.breakdown)
+          && this._todaySalesServerOverlay.breakdown.length > 0)
+        || this._kpiCompanyRowsMatchMoney(this._todaySalesServerOverlay?.breakdown, cachedMoney);
       // GI-FACE-FREEZE: ₪0 לפני שהסשן מוכן — ניסיון נוסף אחד, בלי לולאה כל 2.5ש.
       if(!force && cachedOk && (cachedHasMoney || App?._fullDataReady)){
         const needTableAgents = onDailySales && !cachedHasAgents;
@@ -46531,31 +46534,33 @@ UsersGateUI.init();
         try {
           let res = null;
           let fromAfter = false;
-          if(!Storage.isHeavyRosterSession?.() && typeof Storage.loadTodaySalesAfterDiscount === "function"){
+          if(typeof Storage.loadServerKpis === "function"){
             try {
-              res = await Storage.loadTodaySalesAfterDiscount(todayRange);
-              if(res?.ok) fromAfter = true;
+              res = await Storage.loadServerKpis(todayRange, { force: force === true });
+              /* GI-TODAY-HEAVY 2026-10-05: gi_dashboard_net_premium הוא אחרי הנחה מאז
+                 2026-09-17 (gi_policy_premium), ומשקף את אותה חותמת סיום-הקמה כמו הכרטיס.
+                 בלי סימון afterDiscount, ה-merge לא מחליף את הסכום המקומי החלקי
+                 מ-500 התיקים בסכום המלא של השרת, והכרטיס מציג חסר. */
+              fromAfter = (res?.afterDiscount === true);
             } catch(_e) {
               res = null;
             }
           }
-          if(!res?.ok && typeof Storage.loadServerKpis === "function"){
-            res = await Storage.loadServerKpis(todayRange);
-            /* GI-TODAY-HEAVY 2026-10-05: gi_dashboard_net_premium הוא אחרי הנחה מאז
-               2026-09-17 (gi_policy_premium), ומשקף את אותה חותמת סיום-הקמה כמו הכרטיס.
-               סשן כבד (מנהל/מנהל צוות) נופל לכאן כש-loadTodaySalesAfterDiscount מדלג;
-               בלי סימון afterDiscount, ה-merge לא מחליף את הסכום המקומי החלקי
-               מ-500 התיקים בסכום המלא של השרת, והכרטיס מציג חסר. */
-            fromAfter = (res?.afterDiscount === true);
+          if(!Storage.isHeavyRosterSession?.() && typeof Storage.loadTodaySalesAfterDiscount === "function"){
+            if(!res?.ok){
+              try {
+                res = await Storage.loadTodaySalesAfterDiscount(todayRange);
+                if(res?.ok) fromAfter = true;
+              } catch(_e) {
+                res = null;
+              }
+            }
           }
-          /* פירוט חברות / טבלת נציגים: בדשבורד סשן כבד עדיין מדלג בפעם הראשונה.
-             אם יש כסף בלי פירוט חברות שתואם לכרטיס — או במסך מכירות בלי byAgent —
-             ממשיכים לשליפה הממוקדת בלי להחליף את סכום הכרטיס. */
+          /* כרטיס היום כבר קיבל סכום ופירוט חברות מהאגרגציה.
+             הורדת התיקים נשארת רק למסך המכירות, בשביל טבלת הנציגים, בלי להחליף את הסכום. */
           if(typeof Storage.loadTodaySalesAfterDiscount === "function"){
             const hasAgents = Array.isArray(res?.byAgent) && res.byAgent.length > 0;
-            const money = Number(res?.netPremium) || 0;
-            const companiesMatch = this._kpiCompanyRowsMatchMoney(res?.companyBreakdown, money);
-            const needAfter = (this._isDailySalesView() && !hasAgents) || (money > 0 && !companiesMatch);
+            const needAfter = this._isDailySalesView() && !hasAgents;
             if(needAfter){
               try {
                 const after = await Storage.loadTodaySalesAfterDiscount(todayRange);
@@ -70859,6 +70864,19 @@ const ClalRiskLifePdf = {
       p_agent_ids:   scope?.ids?.length   ? scope.ids   : null,
       p_agent_names: scope?.names?.length ? scope.names : null
     };
+    const flightKey = [
+      args.p_start,
+      args.p_end,
+      Array.isArray(args.p_agent_ids) ? args.p_agent_ids.join("\n") : "",
+      Array.isArray(args.p_agent_names) ? args.p_agent_names.join("\n") : "",
+      options.includeAppt === true ? "appt" : "",
+      options.skipExtras === true ? "skip" : (options.skipExtras === false ? "extras" : "")
+    ].join("|");
+    if(!this._serverKpiFlights) this._serverKpiFlights = Object.create(null);
+    if(options.force !== true && this._serverKpiFlights[flightKey]){
+      return this._serverKpiFlights[flightKey];
+    }
+    const run = (async () => {
     /* GI-PERF 2026-09-19: מנהל ב-Large Session — בלי sales_by_product/company
        בכל כניסה (שלושה RPC על כל הארגון). net_premium לבדו ממלא את הכרטיסים. */
     let skipExtras = options.skipExtras === true;
@@ -70985,6 +71003,13 @@ const ClalRiskLifePdf = {
       };
     } catch(err) {
       return { ok:false, error: String(err?.message || err) };
+    }
+    })();
+    this._serverKpiFlights[flightKey] = run;
+    try {
+      return await run;
+    } finally {
+      if(this._serverKpiFlights[flightKey] === run) delete this._serverKpiFlights[flightKey];
     }
   };
 
@@ -71218,25 +71243,6 @@ const ClalRiskLifePdf = {
             return false;
           }
         })();
-        const needsServerNet = !agentSelfKpi && (missingCustomers > 0 || !localReady || !(localNet > 0));
-        if(needsServerNet && !Storage.isHeavyRosterSession?.() && typeof Storage.loadDashboardMonthSalesExact === "function"){
-          try {
-            const exact = await Storage.loadDashboardMonthSalesExact(range);
-            if(exact?.ok && exact.exactPolicies === true){
-              res.netPremium = Number(exact.netPremium) || 0;
-              res.soldPolicies = Number(exact.soldPolicies) || 0;
-              res.newClients = Number(exact.newClients) || 0;
-              if(exact.productTotals && typeof exact.productTotals === "object"){
-                res.productTotals = exact.productTotals;
-              }
-              if(Array.isArray(exact.companyBreakdown) && exact.companyBreakdown.length){
-                res.companyBreakdown = exact.companyBreakdown;
-              }
-              res.afterDiscount = true;
-              res.exactPolicies = true;
-            }
-          } catch(_exactErr) {}
-        }
         const serverNet = Number(res.netPremium) || 0;
         const applyServerNet = this._shouldApplyServerNetOverlay({
           localNet,

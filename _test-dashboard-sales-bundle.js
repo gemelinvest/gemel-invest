@@ -69,6 +69,9 @@ assert(load.includes("if(!usedBundle)"), "the three reads run only when the bund
 assert(load.includes("if(skipExtras !== true)"), "a heavy session still skips the product list");
 assert(load.includes("סשן כבד מדלג על sales_by_product"), "the heavy-session product skip stays");
 assert(load.includes('client.rpc("gi_dashboard_agent_appointment", args)'), "the appointment card is a separate read");
+assert(load.includes("options.force !== true && this._serverKpiFlights[flightKey]"), "a second caller for the same range waits for the read already running");
+assert(load.includes("return this._serverKpiFlights[flightKey]"), "that caller receives the read already running");
+assert(load.includes("if(this._serverKpiFlights[flightKey] === run) delete this._serverKpiFlights[flightKey]"), "the shared read is released when it finishes");
 
 console.log("3) bundle rows become the same card fields");
 const helperStart = app.indexOf("function mapDashboardSalesBundle");
@@ -94,8 +97,65 @@ assert(context.dashboardSalesBundleMissing({ code: "PGRST202" }) === true, "a mi
 assert(context.dashboardSalesBundleMissing({ message: "Could not find the function public.gi_dashboard_sales_bundle in the schema cache" }) === true, "a schema-cache miss uses the three existing reads");
 assert(context.dashboardSalesBundleMissing({ message: "canceling statement due to statement timeout" }) === false, "a timeout does not start three more scans");
 
-if(failed){
-  console.error("\nFAILED " + failed);
-  process.exit(1);
+function runSharedRead(){
+  const flightStart = app.indexOf("function dashboardSalesBundleMissing");
+  const flightEnd = app.indexOf("Storage.loadTodaySalesAfterDiscount = async function");
+  let flightCalls = 0;
+  let releaseFlight;
+  const flightGate = new Promise((resolve) => { releaseFlight = resolve; });
+  const flightRows = [
+    { section: "net", net_premium: "120.5", sold_policies: "2", new_clients: "1" },
+    { section: "company", label: "הפניקס", policies: "1", premium: "100.5" },
+    { section: "product", label: "ריסק", policies: "2", premium: "120.5" }
+  ];
+  const flightClient = {
+    rpc(){
+      flightCalls += 1;
+      return flightGate.then(() => ({ data: flightRows, error: null }));
+    }
+  };
+  const flightContext = {
+    console,
+    Auth: { canViewAllCustomers(){ return false; } },
+    Storage: {
+      isHeavyRosterSession(){ return false; },
+      getClient(){ return flightClient; }
+    },
+    getServerListAgentScopeFilter(){ return { ids: ["a1"], names: [] }; },
+    safeTrim(v){ return String(v == null ? "" : v).trim(); }
+  };
+  vm.createContext(flightContext);
+  vm.runInContext(app.slice(flightStart, flightEnd), flightContext);
+  const today = { start: new Date("2026-12-01T00:00:00+02:00"), end: new Date("2026-12-02T00:00:00+02:00") };
+  const month = { start: new Date("2026-11-01T00:00:00+02:00"), end: new Date("2026-12-01T00:00:00+02:00") };
+  const first = flightContext.Storage.loadServerKpis(today);
+  const second = flightContext.Storage.loadServerKpis(today);
+  const monthRead = flightContext.Storage.loadServerKpis(month);
+  releaseFlight();
+  return Promise.all([first, second, monthRead]).then((shared) => {
+    assert(flightCalls === 2, "today is read once while the month is a separate read");
+    assert(shared[0] === shared[1], "both today callers receive the same result");
+    assert(shared[0].netPremium === 120.5 && shared[1].netPremium === 120.5, "the shared result keeps the after-discount total");
+    assert(shared[2].netPremium === 120.5, "the month read keeps the same total");
+    return flightContext.Storage.loadServerKpis(today);
+  }).then((again) => {
+    assert(flightCalls === 3, "a finished read does not stay cached");
+    assert(again.netPremium === 120.5, "the next read is a fresh aggregate");
+    return flightContext.Storage.loadServerKpis(today, { force: true });
+  }).then((forced) => {
+    assert(flightCalls === 4, "a sale refresh starts its own read");
+    assert(forced.netPremium === 120.5, "the sale refresh keeps the after-discount total");
+  });
 }
-console.log("\nOK");
+
+console.log("4) one range shares the read already running");
+runSharedRead().then(() => {
+  if(failed){
+    console.error("\nFAILED " + failed);
+    process.exit(1);
+  }
+  console.log("\nOK");
+}).catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

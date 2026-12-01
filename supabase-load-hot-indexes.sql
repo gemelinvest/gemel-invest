@@ -7,6 +7,9 @@
 -- a policy, or a dashboard formula. The same leads stay assigned to the same
 -- agents. The same sales numbers stay on the cards.
 --
+-- The sales cards filter created_at, updated_at, and completed_at together.
+-- updated_at is included here so that filter can use an index.
+--
 -- The Supabase SQL editor wraps a script in one transaction, so this file
 -- does not use CONCURRENTLY. While Run is in progress, saving a lead waits
 -- on the leads index, and saving a customer waits on the customer indexes.
@@ -20,6 +23,9 @@ CREATE INDEX IF NOT EXISTS idx_campaign_leads_created_at_desc
 
 CREATE INDEX IF NOT EXISTS idx_customers_created_at
   ON public.customers (created_at);
+
+CREATE INDEX IF NOT EXISTS idx_customers_updated_at
+  ON public.customers (updated_at);
 
 CREATE INDEX IF NOT EXISTS idx_customers_completed_at
   ON public.customers (completed_at)

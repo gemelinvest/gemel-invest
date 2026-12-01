@@ -105,8 +105,8 @@ assert(scope.includes('return "all"'), "מנהל ומנהל מערכת רואי�
 assert(scope.includes('return "team"'), "מנהל צוות רואה צוות");
 assert(scope.includes('return "self"'), "נציג רואה את שלו");
 assert(extractFunction(app, "customerVisibleToTeamManager").includes("customerOwnedByCurrentAgent(rec) || customerOwnedByManagedTeam(rec)"), "מנהל צוות רואה גם את עצמו");
-assert(app.includes("const needsServerNet = !agentSelfKpi && (missingCustomers > 0 || !localReady || !(localNet > 0))"), "שליפה מדויקת מהשרת רק כשהחישוב המקומי עוד לא מוכן, ולא לנציג");
-assert(app.includes("if(needsServerNet && !Storage.isHeavyRosterSession?.() && typeof Storage.loadDashboardMonthSalesExact === \"function\")"), "הכרטיס החודשי של מנהל נשען על הפוליסות השמורות");
+assert(app.includes("const applyServerNet = this._shouldApplyServerNetOverlay({"), "הכרטיס החודשי משתמש באגרגציה שכבר חזרה");
+assert(!app.slice(app.indexOf("DashboardUI.compareServerKpis = function"), app.indexOf("DashboardUI.compareServerKpis = function") + 4000).includes("loadDashboardMonthSalesExact"), "הכרטיס החודשי לא מוריד את קובצי הפוליסות לצד האגרגציה");
 assert(app.includes('const agentSelfKpi = Auth.getDashboardSalesScope?.() === "self"'), "נציג לא נדרס במספר חודשי");
 
 console.log("\n3) התנהגות — סיום הקמה מול מכירה נוספת");
