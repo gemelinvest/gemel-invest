@@ -109,7 +109,7 @@
   // ===== /GI-WORKDAYS =======================================================
 
   const BUILD = "20261007-lead-dup-v1";
-  const GI_RELEASE_STAMP = "20261129-resume-dashboard-v1";
+  const GI_RELEASE_STAMP = "20261201-customer-save-session-v1";
   try { window.__GI_RELEASE_STAMP = GI_RELEASE_STAMP; } catch(_e) {}
   /* שם שמופיע בטפסי הצעה בשדות סוכן מטפל / סוכן הביטוח. לא שם הנציג שהגיש ולא נציג התפעול. */
   const GI_OFFICIAL_HANDLING_AGENT_NAME = "גרגורי יז'מסקי";
@@ -18461,6 +18461,50 @@
         || /invalid jwt|jwt expired|not authenticated|unauthorized|invalid token/.test(msg);
     },
 
+    storedAuthTokenLooksFresh(stored){
+      const token = safeTrim(stored?.access_token);
+      if(!token) return false;
+      const exp = Number(stored?.expires_at || 0);
+      if(!Number.isFinite(exp) || exp <= 0) return true;
+      const expMs = exp > 1e12 ? exp : exp * 1000;
+      return expMs > (Date.now() + 20000);
+    },
+
+    async recoverAuthSession(options = {}){
+      const force = options && options.force === true;
+      if(this._recoverAuthInFlight) return this._recoverAuthInFlight;
+      this._recoverAuthInFlight = (async () => {
+        const stored = this.readStoredAuthSession();
+        if(!force && this.storedAuthTokenLooksFresh(stored)) return safeTrim(stored.access_token);
+        try {
+          const client = this.getClient();
+          const refreshToken = safeTrim(stored?.refresh_token);
+          if(refreshToken && client?.auth && typeof client.auth.refreshSession === "function"){
+            const refreshed = await client.auth.refreshSession({ refresh_token: refreshToken });
+            const next = safeTrim(refreshed?.data?.session?.access_token);
+            if(next) return next;
+          }
+        } catch(_refreshErr) {}
+        const pin = safeTrim(Auth?._sessionPin);
+        const matched = (typeof getCurrentAgentRecord === "function" ? getCurrentAgentRecord() : null)
+          || Auth?.current
+          || null;
+        if(pin && matched && typeof openAgentSession === "function"){
+          try {
+            const opened = await openAgentSession(matched, pin, { once: true, sessionOnly: true });
+            const next = safeTrim(opened?.access_token);
+            if(next) return next;
+          } catch(_openErr) {}
+        }
+        try { return await this.getAuthAccessToken(); } catch(_e) { return ""; }
+      })();
+      try {
+        return await this._recoverAuthInFlight;
+      } finally {
+        this._recoverAuthInFlight = null;
+      }
+    },
+
     async dropLocalAuthSession(){
       try {
         const client = this.getClient?.();
@@ -18487,9 +18531,11 @@
         if(error) throw error;
         return { ok:true, at: nowISO() };
       } catch(primaryErr) {
-        if(this.isAuthTokenError(primaryErr) && !options._retriedAnon){
-          await this.dropLocalAuthSession();
-          return this.upsertSingleRow(tableName, row, { ...options, _retriedAnon: true });
+        if(this.isAuthTokenError(primaryErr) && !options._retriedAuth){
+          const recovered = await this.recoverAuthSession({ force: true });
+          if(recovered){
+            return this.upsertSingleRow(tableName, row, { ...options, _retriedAuth: true });
+          }
         }
         try {
           await this.restRequest(tableName, {
@@ -18606,9 +18652,11 @@
           try { payload = await res.json(); } catch(_e) {}
           if(!res.ok){
             const msg = payload?.message || payload?.error_description || payload?.hint || ("HTTP_" + res.status);
-            if(res.status === 401 && !options._retriedAnon){
-              await this.dropLocalAuthSession();
-              return this.restRequest(path, { ...options, _retriedAnon: true });
+            if(res.status === 401 && !options._retriedAuth){
+              const recovered = await this.recoverAuthSession({ force: true });
+              if(recovered){
+                return this.restRequest(path, { ...options, _retriedAuth: true });
+              }
             }
             throw new Error(msg);
           }
@@ -21272,6 +21320,9 @@
 
     async saveSheets(state, options = {}){
       try {
+        await this.recoverAuthSession();
+      } catch(_sess) {}
+      try {
         /* skipHeavy was previously ignored. Production import used it after
            per-row upserts; a full customer sync then wrote stale local payloads
            and wiped the production data that had just been saved. */
@@ -21546,18 +21597,22 @@
           sessionId: APP_SESSION_ID
         }, mergedState.meta.updatedAt);
 
-        const metaSaveRes = await this.upsertMeta(mergedState);
-        if(!metaSaveRes?.ok){
-          return {
-            ok:false,
-            error: safeTrim(metaSaveRes?.error) || 'META_SAVE_FAILED',
-            mode:'meta-save-failed',
-            agentsSyncOk:false,
-            agentsSyncWarning:'',
-            customersSyncWarning:'',
-            proposalsSyncWarning:'',
-            syncWarnings:[safeTrim(metaSaveRes?.error) || 'META_SAVE_FAILED']
-          };
+        const skipMeta = options.skipMeta === true;
+        let metaSaveRes = { ok:true, skipped: true };
+        if(!skipMeta){
+          metaSaveRes = await this.upsertMeta(mergedState);
+          if(!metaSaveRes?.ok){
+            return {
+              ok:false,
+              error: safeTrim(metaSaveRes?.error) || 'META_SAVE_FAILED',
+              mode:'meta-save-failed',
+              agentsSyncOk:false,
+              agentsSyncWarning:'',
+              customersSyncWarning:'',
+              proposalsSyncWarning:'',
+              syncWarnings:[safeTrim(metaSaveRes?.error) || 'META_SAVE_FAILED']
+            };
+          }
         }
         let agentsSyncWarning = '';
         let agentsSyncOk = true;
@@ -56851,7 +56906,7 @@ UsersGateUI.init();
   };
   function resolveGiWizardHref(options = {}){
     const bust = options.nocache ? ("&nocache=1&_ts=" + Date.now()) : "";
-    const rel = "./gi-wizard.js?v=" + GI_WIZARD_JS_VERSION + "&giPriorDecl=1&giQueue=1&giHarManual=1" + "&giHealthMan=1" + "&giNpPlan=1" + "&giSumTot=1" + "&giMultiIns=1" + "&giSumChrome=1" + "&giGrandCrm=1" + "&giSwitchKeep=2" + "&giPhxRiskAge=1" + "&giLeadPrem=1" + "&giPropSave=1" + "&giHachCi50=1" + "&giFreeze=1" + "&giPropNet=1" + bust;
+    const rel = "./gi-wizard.js?v=" + GI_WIZARD_JS_VERSION + "&giPriorDecl=1&giQueue=1&giHarManual=1" + "&giHealthMan=1" + "&giNpPlan=1" + "&giSumTot=1" + "&giMultiIns=1" + "&giSumChrome=1" + "&giGrandCrm=1" + "&giSwitchKeep=2" + "&giPhxRiskAge=1" + "&giLeadPrem=1" + "&giPropSave=1" + "&giHachCi50=1" + "&giFreeze=1" + "&giPropNet=1" + "&giCustSess=1" + bust;
     try {
       return new URL(rel, document.baseURI || window.location.href).href;
     } catch(_e) {
@@ -71630,7 +71685,6 @@ const ClalRiskLifePdf = {
       try { Auth._hideMfaStep(); } catch(_e) {}
       try { document.getElementById("lcLogin")?.classList.remove("lcLogin--mfa"); } catch(_e) {}
       try { window.__GI_FACE_LOGIN_DONE__ = true; } catch(_e) {}
-      try { Auth._sessionPin = ""; } catch(_ePin) {}
     }
     let resolvedRole = 'agent';
     let targetView = 'dashboard';
@@ -71666,6 +71720,9 @@ const ClalRiskLifePdf = {
             once: true
           });
         } catch(_eSess) {}
+      }
+      if(options.skipMfa === true && (safeTrim(options.desktopSecret) || safeTrim(Auth._faceDesktopSecret))){
+        try { Auth._sessionPin = ""; } catch(_ePin) {}
       }
       try {
         if(App.shouldResetSessionForIncomingUser()){

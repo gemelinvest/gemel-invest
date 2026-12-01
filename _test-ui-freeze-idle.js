@@ -103,8 +103,9 @@ assert(app.includes("this.applyRemoteState(r.payload, { normalized: r.normalized
 console.log("\n7) failed customer save does not scan the book again");
 assert(wiz.includes("skipNormalize: true") && wiz.includes("const persistRescue = await App.persist('הלקוח נשמר'"), "rescue persist skips a second normalize");
 const rescueAt = wiz.indexOf("const persistRescue = await App.persist('הלקוח נשמר'");
-const rescue = wiz.slice(rescueAt, rescueAt + 220);
+const rescue = wiz.slice(rescueAt, rescueAt + 360);
 assert(rescue.includes("lightShadows: true") && rescue.includes("yieldUi: true"), "rescue persist stays light");
+assert(rescue.includes("skipMeta: true") && rescue.includes("skipServerMerge: true"), "rescue persist does not write settings");
 
 console.log("\n8) browsers fetch the new files, giSign stays");
 assert(html.includes("app.js?v=20261007-lead-dup-v1&giSign=29"), "giSign=29 stays");
