@@ -8941,7 +8941,7 @@
       : (roleRaw === "opsAgent" || roleRaw === "ops_agent" || roleRaw === "נציג תפעול") ? "opsAgent"
       : (roleRaw === "ops" || roleRaw === "operations" || roleRaw === "תפעול" || roleRaw === "מנהל תפעול") ? "ops"
       : (roleRaw === "elementary" || roleRaw === "אלמנטרי") ? "elementary"
-      : (roleRaw === "referent" || roleRaw === "רפרנטית") ? "referent"
+      : (roleRaw === "referent" || roleRaw === "רפרנטית" || roleRaw === "סוקרת") ? "referent"
       : (roleRaw === "teamManager" || roleRaw === "team_manager" || roleRaw === "מנהל צוות") ? "teamManager"
       : "agent";
     const teamManagerId = safeTrim(input?.teamManagerId || input?.team_manager_id);

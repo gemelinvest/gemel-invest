@@ -20,6 +20,7 @@
 -- SELECT), so a cross-department peer can save call notes without
 -- widening INSERT/DELETE or opening the table to every signed-in user.
 -- A manager or a referent can insert, update, and delete any lead.
+-- The Hebrew roles סוקרת and רפרנטית count as a referent.
 -- z_block_anon_delete stays. No other table is touched. Lead rows are
 -- not read and are not changed.
 --
@@ -79,7 +80,7 @@ declare
       using (
         public.gi_jwt_is_manager()
         or public.gi_jwt_role() in (
-          'referent', 'רפרנטית',
+          'referent', 'רפרנטית', 'סוקרת',
           'ops', 'opsagent', 'ops_agent', 'תפעול', 'מנהל תפעול', 'נציג תפעול',
           'teammanager', 'team_manager', 'מנהל צוות'
         )
@@ -319,7 +320,7 @@ begin
       to authenticated
       with check (
         public.gi_jwt_is_manager()
-        or public.gi_jwt_role() in ('referent', 'רפרנטית')
+        or public.gi_jwt_role() in ('referent', 'רפרנטית', 'סוקרת')
         or (
           public.gi_jwt_agent_id() <> ''
           and coalesce(assigned_agent_id, '') = public.gi_jwt_agent_id()
@@ -334,7 +335,7 @@ begin
       to authenticated
       using (
         public.gi_jwt_is_manager()
-        or public.gi_jwt_role() in ('referent', 'רפרנטית')
+        or public.gi_jwt_role() in ('referent', 'רפרנטית', 'סוקרת')
         or (
           public.gi_jwt_agent_id() <> ''
           and coalesce(assigned_agent_id, '') = public.gi_jwt_agent_id()
@@ -362,7 +363,7 @@ begin
       to authenticated
       using (
         public.gi_jwt_is_manager()
-        or public.gi_jwt_role() in ('referent', 'רפרנטית')
+        or public.gi_jwt_role() in ('referent', 'רפרנטית', 'סוקרת')
         or (
           public.gi_jwt_agent_id() <> ''
           and coalesce(assigned_agent_id, '') = public.gi_jwt_agent_id()
