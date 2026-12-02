@@ -1,9 +1,9 @@
 {
   "name": "ONYX CRM",
   "short_name": "ONYX CRM",
-  "id": "/gemel-invest/",
-  "start_url": "/gemel-invest/",
-  "scope": "/gemel-invest/",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#f3f4f7",
   "theme_color": "#f3f4f7",
