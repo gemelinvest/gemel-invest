@@ -1,8 +1,8 @@
 const { app, BrowserWindow, BrowserView, Menu, shell, session, ipcMain } = require("electron");
 const path = require("path");
 
-const START_URL = "https://gemelinvest.github.io/gemel-invest/";
-const APP_HOST = "gemelinvest.github.io";
+const START_URL = "https://onyxcrm.co.il/";
+const APP_HOSTS = new Set(["onyxcrm.co.il", "www.onyxcrm.co.il", "gemelinvest.github.io"]);
 const CHROME_HEIGHT = 30;
 
 let clearingCache = false;
@@ -11,7 +11,7 @@ function isAppUrl(url) {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
-    return parsed.hostname === APP_HOST;
+    return APP_HOSTS.has(parsed.hostname);
   } catch (_e) {
     return false;
   }

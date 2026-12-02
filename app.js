@@ -50318,7 +50318,7 @@ UsersGateUI.init();
 
     collectionMailErrorText(code){
       const key = safeTrim(code);
-      const redirect = "https://gemelinvest.github.io/gemel-invest/collection-mail.html";
+      const redirect = "https://onyxcrm.co.il/collection-mail.html";
       const map = {
         BAD_PIN: "קוד הכניסה למערכת שגוי.",
         USER_NOT_FOUND: "שם המשתמש לא נמצא. מזינים את שם המשתמש ואת קוד הכניסה למערכת.",
@@ -100456,7 +100456,7 @@ ${inner}
 
     _mcDisclosureLinkUrl(token){
       // השרת הקצר לא נפרס: מפתח Cloudflare ריק, והכתובת החיה עדיין מחזירה NOT_FOUND בלי תמונה.
-      return "https://gemelinvest.github.io/gemel-invest/disclosure.html?t=" + encodeURIComponent(token);
+      return "https://onyxcrm.co.il/disclosure.html?t=" + encodeURIComponent(token);
     },
 
     _mcNewDisclosureToken(){

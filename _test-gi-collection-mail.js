@@ -36,7 +36,7 @@ assert(fn.includes('headers.set("Authorization", "Bearer " + key)'), "קריאת
 assert(fn.includes("function publicPull"), "התשובה לדפדפן נבנית משדות מפורשים");
 assert(!fn.includes("contentBytes:"), "תוכן הקובץ לא חוזר לדפדפן");
 assert(!/password\s*[:=]/i.test(fn), "אין שדה סיסמה בפונקציה");
-assert(fn.includes("https://gemelinvest.github.io/gemel-invest/collection-mail.html"), "כתובת החזרה קבועה");
+assert(fn.includes("https://onyxcrm.co.il/collection-mail.html"), "כתובת החזרה קבועה");
 assert(html.includes("action: \"finish\"") && !html.includes("refresh_token"), "דף החזרה לא שומר טוקן");
 assert(app.includes("data-gi-col-mail-pull") && app.includes("7 הימים האחרונים"), "המסך מבקש רק את השבוע האחרון");
 assert(app.includes("SECRET_DENIED") && app.includes("APP_CONFIG_MISSING") && app.includes("USER_NOT_FOUND"), "המסך מציג למה החיבור נעצר");

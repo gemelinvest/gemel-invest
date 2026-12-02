@@ -10,7 +10,7 @@ import { dirname } from "node:path";
 const SUPABASE_URL = "https://vhvlkerectggovfihjgm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_JixJJelGPWcP0BPKGq96Lw_nIiMyIBb";
 const SUBJECT = "mailto:oriasomech@gmail.com";
-const PHONE_URL = "https://gemelinvest.github.io/gemel-invest/phone/";
+const PHONE_URL = "https://onyxcrm.co.il/phone/";
 const PUBLIC_ROW = "onyx_push_vapid_public";
 
 export function declarative(title, body, tag, navigate) {

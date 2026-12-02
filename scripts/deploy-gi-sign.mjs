@@ -9,11 +9,34 @@ const REF = process.env.SUPABASE_PROJECT_REF || "vhvlkerectggovfihjgm";
 const token = String(process.env.SUPABASE_ACCESS_TOKEN || "").trim();
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 
+function extractFunction(file, name){
+  const sql = fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
+  const marker = "create or replace function public." + name;
+  const start = sql.indexOf(marker);
+  if(start < 0) throw new Error("missing " + name);
+  const end = sql.indexOf("\n$$;", start);
+  if(end < 0) throw new Error("end " + name);
+  return sql.slice(start, end + "\n$$;".length).trim();
+}
+
+function publicLinkSql(){
+  const from = "https://gemelinvest.github.io/gemel-invest/";
+  const to = "https://onyxcrm.co.il/";
+  const rewrite = (table) =>
+    "update public." + table + " set open_href = replace(open_href, '" + from + "', '" + to + "') where open_href like '" + from + "%'";
+  return [
+    extractFunction("supabase-onyx-review.sql", "onyx_review_mirror_card"),
+    extractFunction("supabase-onyx-customer-portal.sql", "onyx_customer_portal_mirror"),
+    rewrite("onyx_review_links"),
+    rewrite("gi_sign_links")
+  ];
+}
+
 function statements(){
   const raw = fs.readFileSync(path.join(root, "supabase-gi-sign.sql"), "utf8");
   const body = raw.split("\n").filter((line) => !line.trim().startsWith("--")).join("\n");
   const fromFile = body.split(";").map((part) => part.trim()).filter(Boolean);
-  return fromFile.concat([
+  return fromFile.concat(publicLinkSql()).concat([
     "grant execute on function public.gi_verify_agent_login(text, text) to service_role",
     "notify pgrst, 'reload schema'"
   ]);

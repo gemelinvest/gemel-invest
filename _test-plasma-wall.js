@@ -206,7 +206,7 @@ assert(modelBox.modelLive({ image: "data:image/jpeg;base64,aaa", caption: "יו�
 assert(modelBox.modelLive({ image: "", caption: "יום יפה", approved_at: "2026-10-11T21:00:00.000Z" }, shotAt) === false, "בלי תמונה נשאר קוד הסריקה");
 const qrcode = require("./plasma-qr.js");
 const sampleQr = qrcode(0, "M");
-sampleQr.addData("https://gemelinvest.github.io/gemel-invest/model.html?t=0123456789abcdef0123456789abcdef");
+sampleQr.addData("https://onyxcrm.co.il/model.html?t=0123456789abcdef0123456789abcdef");
 sampleQr.make();
 assert(sampleQr.getModuleCount() >= 21 && sampleQr.isDark(0, 0), "קוד הסריקה נוצר מהכתובת של הטלפון");
 const iconCss = css.slice(css.indexOf(".kpi__icon{"), css.indexOf(".kpi b{"));

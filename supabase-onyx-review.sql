@@ -102,7 +102,7 @@ begin
   if new.code is null or btrim(new.code) !~ '^r[A-Za-z0-9]{5,12}$' then
     return new;
   end if;
-  href := 'https://gemelinvest.github.io/gemel-invest/phone/review.html?c=' || new.code;
+  href := 'https://onyxcrm.co.il/phone/review.html?c=' || new.code;
   begin
     insert into public.gi_sign_links (
       token, packet_id, slot, signer_name, signer_id, box, status, open_href, og_png
@@ -153,7 +153,7 @@ select
   '',
   '{}'::jsonb,
   'pending',
-  'https://gemelinvest.github.io/gemel-invest/phone/review.html?c=' || code,
+  'https://onyxcrm.co.il/phone/review.html?c=' || code,
   coalesce(og_jpeg, '')
 from public.onyx_review_links
 where code ~ '^r[A-Za-z0-9]{5,12}$'

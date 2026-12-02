@@ -18,7 +18,7 @@ const CORS = {
 };
 
 const MAILBOX = "gviyaas@i-s-f.co.il";
-const REDIRECT = "https://gemelinvest.github.io/gemel-invest/collection-mail.html";
+const REDIRECT = "https://onyxcrm.co.il/collection-mail.html";
 const READ_SCOPE = "offline_access User.Read Mail.Read";
 const SECRET_MAIL = "collection_mail";
 const SECRET_STATE = "collection_mail_state";
