@@ -18164,8 +18164,102 @@ if(path === "birthDate"){
       return pid ? [{ pid, label: names, company, product }] : [];
     },
 
+    /** עריכה של שורה קיימת: מעדכנים את אותה פוליסה. לא נפתחת שורה חדשה לכל מבוטח. */
+    saveEditedPolicyFromSimulatorEntries(entries){
+      const editId = this.editingPolicyId;
+      const existing = (this.newPolicies || []).find((item) => item && item.id === editId);
+      if(!existing){
+        this.editingPolicyId = null;
+        return [];
+      }
+      const policyIds = this.getPolicyInsuredIds(existing).map((id) => safeTrim(id)).filter(Boolean);
+      const idSet = new Set(policyIds);
+      const ready = [];
+      (Array.isArray(entries) ? entries : []).forEach((e) => {
+        const insId = safeTrim(e && e.insId);
+        if(!insId || !idSet.has(insId)) return;
+        let payload = e.payload;
+        if(!this.simulatorPurchasePayloadReady(payload)){
+          payload = this.buildPurchasePayloadFromSessionBag(insId, e.company, e.product);
+        }
+        if(!this.simulatorPurchasePayloadReady(payload)) return;
+        ready.push({
+          insId,
+          company: safeTrim(e.company),
+          product: safeTrim(e.product),
+          payload,
+          legal: this.resolveSimulatorLegal(e.legal, insId),
+          label: this.simulatorInsuredDisplayName(insId, e.label)
+        });
+      });
+      if(!ready.length){
+        window.showToast?.({
+          title: "יש לחשב פרמיה",
+          text: "חשבו פרמיה למבוטח בפוליסה לפני השמירה.",
+          variant: "warn"
+        });
+        return [];
+      }
+      this.ensurePolicyDraft();
+      const draft = this.policyDraft;
+      const company = safeTrim(ready[0].company) || safeTrim(existing.company);
+      const product = safeTrim(ready[0].product) || safeTrim(existing.type);
+      if(company && product && ready.every((e) => safeTrim(e.company) === company && safeTrim(e.product) === product)){
+        draft.company = company;
+        draft.type = product;
+      }
+      const results = {};
+      ready.forEach((e) => { results[e.insId] = e.payload; });
+      this.applyRiskSimResultsToDraft(results, { skipRender: true, skipToast: true });
+      draft.insuredIds = policyIds.slice();
+      draft.insuredId = policyIds[0] || "";
+      draft.insuredMode = policyIds.length > 1
+        ? (existing.insuredMode === "couple" ? "couple" : "multi")
+        : "single";
+      const keepMap = (obj) => {
+        const next = {};
+        if(!obj || typeof obj !== "object") return next;
+        policyIds.forEach((id) => {
+          if(Object.prototype.hasOwnProperty.call(obj, id)) next[id] = obj[id];
+        });
+        return next;
+      };
+      draft.premiumPerInsured = keepMap(draft.premiumPerInsured);
+      draft.sumInsuredPerInsured = keepMap(draft.sumInsuredPerInsured);
+      if(draft.compensationPerInsured) draft.compensationPerInsured = keepMap(draft.compensationPerInsured);
+      if(draft.riskSimQuotes) draft.riskSimQuotes = keepMap(draft.riskSimQuotes);
+      if(draft.simStateByInsured) draft.simStateByInsured = keepMap(draft.simStateByInsured);
+      if(draft.simDiscountPerInsured){
+        draft.simDiscountPerInsured = keepMap(draft.simDiscountPerInsured);
+        this.syncDraftDiscountFromSimulator(draft);
+      }
+      if(draft.healthCoversPerInsured) draft.healthCoversPerInsured = keepMap(draft.healthCoversPerInsured);
+      let legal = ready.map((e) => e.legal).find((x) => this.simulatorLegalHasContent(x)) || null;
+      if(ready.some((e) => e.legal && e.legal.legalHeirs)){
+        legal = Object.assign({}, legal || {}, { legalHeirs: true, beneficiaries: [] });
+      }
+      if(legal) this.applySimulatorLegalToDraft(draft, legal);
+      this._npSimSkipCloseCleanup = true;
+      this._npShowPick = false;
+      const pid = this.addDraftPolicy({ keepSessionPicks: true, skipRender: true });
+      const names = ready.map((e) => e.label).filter(Boolean).join(" · ");
+      window.showToast?.({
+        title: "השינויים נשמרו",
+        text: (names || "הפוליסה") + " · " + safeTrim(draft.company || company) + " · " + safeTrim(draft.type || product) + ".",
+        variant: "success"
+      });
+      this._npSimSkipCloseCleanup = true;
+      this._npShowPick = false;
+      this.closeNpOpenSimulator();
+      this.resetNpSimAutoOpenKey();
+      this._npShowPick = false;
+      if(this.isOpen && Number(this.step) === 5) this.render();
+      return pid ? [{ pid, label: names, company: safeTrim(draft.company || company), product: safeTrim(draft.type || product) }] : [];
+    },
+
     purchaseAllSimulatorInsureds(entries, meta){
       this.captureOpenSimulatorSession();
+      if(this.editingPolicyId) return this.saveEditedPolicyFromSimulatorEntries(entries);
       const list = Array.isArray(entries) ? entries : [];
       const ready = [];
       const skipped = [];
