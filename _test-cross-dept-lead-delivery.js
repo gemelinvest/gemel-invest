@@ -85,7 +85,7 @@ const leadMeta = stripTypes(sliceBetween(push, "function leadMeta(description", 
 const alerts = stripTypes(sliceBetween(push, "function assignmentAlerts(rows", "async function claim(sb"));
 const phoneBox = {};
 vm.runInNewContext(
-  "const ASSIGN_LOOKBACK_MS = 8 * 60 * 60 * 1000;\nconst PHONE_URL = 'https://gemelinvest.github.io/gemel-invest/phone/';\nfunction trim(value){ return String(value == null ? '' : value).trim(); }\n"
+  "const ASSIGN_LOOKBACK_MS = 8 * 60 * 60 * 1000;\nconst PHONE_URL = 'https://onyxcrm.co.il/phone/';\nfunction trim(value){ return String(value == null ? '' : value).trim(); }\n"
   + leadMeta + "\n" + alerts + "\nthis.assignmentAlerts = assignmentAlerts;",
   phoneBox
 );

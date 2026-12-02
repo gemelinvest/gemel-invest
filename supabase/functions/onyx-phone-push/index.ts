@@ -134,7 +134,7 @@ function reminderLabel(type: unknown, id?: unknown) {
   return "תזכורת";
 }
 
-const PHONE_URL = "https://gemelinvest.github.io/gemel-invest/phone/";
+const PHONE_URL = "https://onyxcrm.co.il/phone/";
 
 function vapidFromEnv() {
   const publicKey = trim(Deno.env.get("ONYX_VAPID_PUBLIC_KEY"));

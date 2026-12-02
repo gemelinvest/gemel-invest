@@ -870,7 +870,7 @@ begin
     return new;
   end if;
   href := case
-    when new.enabled is true then 'https://gemelinvest.github.io/gemel-invest/phone/portal.html?c=' || new.code
+    when new.enabled is true then 'https://onyxcrm.co.il/phone/portal.html?c=' || new.code
     else ''
   end;
   begin

@@ -11,6 +11,8 @@ on:
     paths:
       - "supabase/functions/gi-sign/**"
       - "supabase-gi-sign.sql"
+      - "supabase-onyx-review.sql"
+      - "supabase-onyx-customer-portal.sql"
       - "scripts/deploy-gi-sign.mjs"
       - "supabase/config.toml"
       - ".github/workflows/deploy-gi-sign.yml"
