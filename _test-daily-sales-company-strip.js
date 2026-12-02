@@ -86,7 +86,8 @@ assert(unionFn.includes("Math.max") || unionFn.includes("if(health > prev.health
 assert(app.includes('sectors.push("בריאות")') && app.includes('sectors.push("סיכונים")'), "הענף בטבלה הוא בריאות או סיכונים");
 assert(app.includes("dailySalesPreferListedAgents"), "רשימת המייל המלאה קודמת לרשימה החלקית שבזיכרון");
 const mailLoad = sliceBetween(app, "async ensureMailTodaySalesLoaded(){", "/* איחוד מקורות אחרי הנחה");
-assert(mailLoad.includes("Storage.loadTodaySalesAfterDiscount"), "המייל שולף את כל מכירות היום אחרי הנחה");
+assert(mailLoad.includes("ensureDailySalesScreenLoaded"), "המייל נשען על סיכום מסך המכירות");
+assert(!mailLoad.includes("Storage.loadTodaySalesAfterDiscount"), "המייל לא מוריד תיקי לקוחות");
 assert(mailLoad.includes("_mailTodaySalesCache"), "הרשימה המלאה לא דורסת את כרטיס הדשבורד");
 assert(mailLoad.includes("_mailFull: true"), "החבילה מסומנת כרשימה מלאה של היום");
 const prep = sliceBetween(app, "async prepareDailySalesMailSnapshot(){", "async _waitDailySalesOverlayForMail");

@@ -46505,23 +46505,20 @@ UsersGateUI.init();
       const cachedOk = this._todaySalesServerOverlay?.ok && this._todaySalesServerOverlay?.dayKey === dayKey && ageMs < 45000;
       const cachedHasMoney = Number(this._todaySalesServerOverlay?.totalPremium) > 0
         || Number(this._todaySalesServerOverlay?.totalPolicies) > 0;
-      const cachedHasAgents = Array.isArray(this._todaySalesServerOverlay?.byAgent)
-        && this._todaySalesServerOverlay.byAgent.length > 0;
       if(this._todaySalesServerOverlay?.dayKey && this._todaySalesServerOverlay.dayKey !== dayKey){
         this._todaySalesPreReadyRetries = 0;
       }
       const force = options && options.force === true;
-      const onDailySales = this._isDailySalesView();
       const cachedMoney = Number(this._todaySalesServerOverlay?.totalPremium) || 0;
       const cachedCompaniesMatch = (this._todaySalesServerOverlay?.afterDiscount === true
           && Array.isArray(this._todaySalesServerOverlay?.breakdown)
           && this._todaySalesServerOverlay.breakdown.length > 0)
         || this._kpiCompanyRowsMatchMoney(this._todaySalesServerOverlay?.breakdown, cachedMoney);
       // GI-FACE-FREEZE: ₪0 לפני שהסשן מוכן — ניסיון נוסף אחד, בלי לולאה כל 2.5ש.
+      // מסך המכירות לא פורץ את המטמון הזה: פירוט הנציגים מגיע מ-gi_daily_sales_screen.
       if(!force && cachedOk && (cachedHasMoney || App?._fullDataReady)){
-        const needTableAgents = onDailySales && !cachedHasAgents;
         const needCompanyRows = cachedHasMoney && !cachedCompaniesMatch;
-        if(!needTableAgents && !needCompanyRows) return;
+        if(!needCompanyRows) return;
       }
       if(!force && cachedOk && !cachedHasMoney && !App?._fullDataReady){
         if(ageMs < 4000 || (Number(this._todaySalesPreReadyRetries) || 0) >= 1){
@@ -46556,37 +46553,7 @@ UsersGateUI.init();
               }
             }
           }
-          /* כרטיס היום כבר קיבל סכום ופירוט חברות מהאגרגציה.
-             הורדת התיקים נשארת רק למסך המכירות, בשביל טבלת הנציגים, בלי להחליף את הסכום. */
-          if(typeof Storage.loadTodaySalesAfterDiscount === "function"){
-            const hasAgents = Array.isArray(res?.byAgent) && res.byAgent.length > 0;
-            const needAfter = this._isDailySalesView() && !hasAgents;
-            if(needAfter){
-              try {
-                const after = await Storage.loadTodaySalesAfterDiscount(todayRange);
-                if(after?.ok){
-                  const agents = Array.isArray(after.byAgent) ? after.byAgent : [];
-                  const companies = Array.isArray(after.companyBreakdown) ? after.companyBreakdown : [];
-                  if(res?.ok){
-                    res = {
-                      ok: true,
-                      netPremium: Number(res.netPremium) || 0,
-                      soldPolicies: Number(res.soldPolicies) || 0,
-                      newClients: Number(res.newClients) || 0,
-                      companyBreakdown: companies.length
-                        ? companies
-                        : (Array.isArray(res.companyBreakdown) ? res.companyBreakdown : []),
-                      byAgent: agents.length ? agents : (Array.isArray(res.byAgent) ? res.byAgent : []),
-                      afterDiscount: true
-                    };
-                  } else {
-                    res = after;
-                  }
-                  fromAfter = true;
-                }
-              } catch(_e) {}
-            }
-          }
+          /* מסך המכירות לא מוריד כאן תיקי לקוחות. טבלת הנציגים נבנית מ-gi_daily_sales_screen. */
           if(!res?.ok){
             try { console.warn("[GI-TODAY-KPI] לא זמין:", res?.error); } catch(_e) {}
             return;
@@ -47625,12 +47592,183 @@ UsersGateUI.init();
       return this._finalizeDailySalesGroups(map);
     },
 
+    _dailySalesScreenPack(dateKey){
+      const key = safeTrim(dateKey);
+      const bag = this._dailySalesScreenByKey;
+      if(!key || !bag) return null;
+      return bag[key] || null;
+    },
+
+    _dailySalesScreenSector(kind, product){
+      if(safeTrim(kind) === "elementary") return "אלמנטרי";
+      let sector = "";
+      try { sector = safeTrim(this.resolveDailySalesSector(product, "")); } catch(_e) { sector = ""; }
+      if(sector === "בריאות" || sector === "סיכונים") return sector;
+      return "";
+    },
+
+    _emptyDailySalesReport(dateKey){
+      const todayKey = this.toIsraelDateKey(new Date());
+      return {
+        agents: [],
+        lines: [],
+        totalPremium: 0,
+        agentCount: 0,
+        dealCount: 0,
+        groups: [],
+        groupTotalPremium: 0,
+        groupDealCount: 0,
+        groupAgentCount: 0,
+        groupSectorCount: 0,
+        companyBreakdown: [],
+        dateKey,
+        dateLabel: this.formatDailySalesReportDateLabel(dateKey),
+        isToday: dateKey === todayKey,
+        fromScreenRpc: false,
+        _screenLoading: true
+      };
+    },
+
+    _dailySalesReportFromScreenRows(dateKey, rows){
+      const todayKey = this.toIsraelDateKey(new Date());
+      const map = Object.create(null);
+      const groupMap = Object.create(null);
+      const lines = [];
+      const companies = Object.create(null);
+      (Array.isArray(rows) ? rows : []).forEach((row) => {
+        const kind = safeTrim(row?.kind);
+        const product = safeTrim(row?.product) || (kind === "elementary" ? "מוצר אלמנטרי" : "פוליסה");
+        const sector = this._dailySalesScreenSector(kind, product);
+        if(!sector) return;
+        const agentName = safeTrim(row?.agent_name || row?.agentName) || "נציג";
+        const agentId = safeTrim(row?.agent_id || row?.agentId);
+        const company = safeTrim(row?.company);
+        const premium = Math.round((Number(row?.premium) || 0) * 100) / 100;
+        const deals = Number(row?.policies || row?.deals) || 0;
+        const addDeals = deals > 0 ? deals : 1;
+        if(sector !== "אלמנטרי"){
+          this._bumpDailySalesAgent(map, agentName, premium, addDeals);
+          lines.push({
+            agentName,
+            department: "",
+            product,
+            company: company || "—",
+            premium,
+            customerName: "—"
+          });
+          const companyKey = company || "ללא חברה";
+          if(!companies[companyKey]) companies[companyKey] = { label: companyKey, count: 0, premium: 0 };
+          companies[companyKey].premium += premium;
+          companies[companyKey].count += addDeals;
+        }
+        this._bumpDailySalesGroup(groupMap, agentName, sector, product, company, premium, addDeals, agentId);
+      });
+      const groups = this._finalizeDailySalesGroups(groupMap);
+      const agents = Object.values(map)
+        .map((row) => ({
+          name: row.name,
+          premium: Math.round(row.premium * 100) / 100,
+          deals: Number(row.deals) || 0
+        }))
+        .filter((row) => row.deals > 0 || row.premium > 0)
+        .sort((a, b) => b.premium - a.premium || safeTrim(a.name).localeCompare(safeTrim(b.name), "he"));
+      const companyBreakdown = Object.values(companies)
+        .map((row) => ({
+          label: row.label,
+          count: row.count,
+          premium: Math.round(row.premium * 100) / 100
+        }))
+        .filter((row) => row.premium > 0)
+        .sort((a, b) => b.premium - a.premium);
+      return {
+        agents,
+        lines,
+        totalPremium: Math.round(agents.reduce((sum, row) => sum + row.premium, 0) * 100) / 100,
+        agentCount: agents.length,
+        dealCount: agents.reduce((sum, row) => sum + row.deals, 0),
+        groups,
+        groupTotalPremium: Math.round(groups.reduce((sum, g) => sum + g.premium, 0) * 100) / 100,
+        groupDealCount: groups.reduce((sum, g) => sum + g.deals, 0),
+        groupAgentCount: new Set(groups.map((g) => g.agentName)).size,
+        groupSectorCount: new Set(groups.map((g) => g.sector)).size,
+        companyBreakdown,
+        dateKey,
+        dateLabel: this.formatDailySalesReportDateLabel(dateKey),
+        isToday: dateKey === todayKey,
+        fromScreenRpc: true,
+        _screenLoading: false
+      };
+    },
+
+    async ensureDailySalesScreenLoaded(dateKey, options){
+      const key = /^\d{4}-\d{2}-\d{2}$/.test(safeTrim(dateKey)) ? safeTrim(dateKey) : "";
+      if(!key) return false;
+      if(typeof Storage === "undefined" || typeof Storage.loadDailySalesScreen !== "function") return false;
+      const force = !!(options && options.force === true);
+      if(!this._dailySalesScreenByKey) this._dailySalesScreenByKey = Object.create(null);
+      if(!this._dailySalesScreenInflight) this._dailySalesScreenInflight = Object.create(null);
+      const cached = this._dailySalesScreenByKey[key];
+      if(!force && cached && (Date.now() - (Number(cached.at) || 0)) < 45000 && (cached.ok === true || cached.ok === false)){
+        return cached.ok === true;
+      }
+      if(!force && this._dailySalesScreenInflight[key]){
+        try { return await this._dailySalesScreenInflight[key]; } catch(_e) { return false; }
+      }
+      const run = (async () => {
+        let res = null;
+        try {
+          res = await Storage.loadDailySalesScreen(this.getIsraelDayRange(key));
+        } catch(_e) {
+          res = { ok: false };
+        }
+        const bag = this._dailySalesScreenByKey;
+        bag[key] = {
+          ok: res?.ok === true,
+          at: Date.now(),
+          rows: res?.ok === true && Array.isArray(res.rows) ? res.rows : []
+        };
+        const keys = Object.keys(bag);
+        if(keys.length > 6){
+          keys.sort((a, b) => (Number(bag[a]?.at) || 0) - (Number(bag[b]?.at) || 0));
+          delete bag[keys[0]];
+        }
+        if(res?.ok === true){
+          this._dailyAgentsCacheKey = "";
+          this._dailyAgentsCache = null;
+        }
+        return res?.ok === true;
+      })();
+      this._dailySalesScreenInflight[key] = run;
+      try { return await run; }
+      finally {
+        if(this._dailySalesScreenInflight && this._dailySalesScreenInflight[key] === run){
+          delete this._dailySalesScreenInflight[key];
+        }
+      }
+    },
+
     buildDailyAgentSalesReport(forDate){
       const dateKey = forDate instanceof Date
         ? this.toIsraelDateKey(forDate)
         : (/^\d{4}-\d{2}-\d{2}$/.test(safeTrim(forDate))
           ? safeTrim(forDate)
           : this.getDailySalesReportDateKey());
+      const screenPack = this._dailySalesScreenPack(dateKey);
+      if(screenPack && screenPack.ok === true && Array.isArray(screenPack.rows)){
+        const fp = screenPack.rows.reduce((sum, row) => sum + (Number(row?.premium) || 0), 0);
+        const cacheKey = ["screenRpc", dateKey, String(screenPack.rows.length), String(Math.round(fp * 100)), String(screenPack.at || 0)].join("|");
+        if(this._dailyAgentsCacheKey === cacheKey && this._dailyAgentsCache && this._dailyAgentsCache.fromScreenRpc){
+          return this._dailyAgentsCache;
+        }
+        const built = this._dailySalesReportFromScreenRows(dateKey, screenPack.rows);
+        this._dailyAgentsCacheKey = cacheKey;
+        this._dailyAgentsCache = built;
+        return built;
+      }
+      if(!screenPack || screenPack.ok !== false){
+        void this.ensureDailySalesScreenLoaded(dateKey);
+        if(!screenPack) return this._emptyDailySalesReport(dateKey);
+      }
       const dayRange = this.getIsraelDayRange(dateKey);
       const customers = this.getVisibleCustomers();
       const missingPayloads = this._countMissingCustomerPayloadsSafe();
@@ -48075,40 +48213,7 @@ UsersGateUI.init();
     async ensureSelectedDaySalesLoaded(dateKey){
       const key = /^\d{4}-\d{2}-\d{2}$/.test(safeTrim(dateKey)) ? safeTrim(dateKey) : "";
       if(!key || key === this.toIsraelDateKey(new Date())) return false;
-      const cached = this._selectedDaySalesPack(key);
-      if(cached && (Date.now() - (Number(cached.at) || 0)) < 45000) return true;
-      if(typeof Storage === "undefined" || typeof Storage.loadTodaySalesAfterDiscount !== "function") return false;
-      if(!this._selectedDaySalesInflight) this._selectedDaySalesInflight = Object.create(null);
-      if(this._selectedDaySalesInflight[key]){
-        try { return await this._selectedDaySalesInflight[key]; } catch(_e) { return false; }
-      }
-      const run = (async () => {
-        const range = this.getIsraelDayRange(key);
-        const res = await Storage.loadTodaySalesAfterDiscount(range, { keepCustomers: true });
-        if(!res?.ok || !Array.isArray(res.customers)) return false;
-        if(!this._selectedDaySalesByKey) this._selectedDaySalesByKey = Object.create(null);
-        const bag = this._selectedDaySalesByKey;
-        bag[key] = {
-          ok: true,
-          dayKey: key,
-          at: Date.now(),
-          totalPremium: Math.round((Number(res.netPremium) || 0) * 100) / 100,
-          customers: res.customers
-        };
-        const keys = Object.keys(bag);
-        if(keys.length > 4){
-          keys.sort((a, b) => (Number(bag[a]?.at) || 0) - (Number(bag[b]?.at) || 0));
-          delete bag[keys[0]];
-        }
-        return true;
-      })();
-      this._selectedDaySalesInflight[key] = run;
-      try { return await run; }
-      finally {
-        if(this._selectedDaySalesInflight && this._selectedDaySalesInflight[key] === run){
-          delete this._selectedDaySalesInflight[key];
-        }
-      }
+      return this.ensureDailySalesScreenLoaded(key);
     },
 
     _mailTodaySalesPack(){
@@ -48118,9 +48223,8 @@ UsersGateUI.init();
       return pack;
     },
 
-    /* דוח המייל לא נשען על התיקים שכבר פתוחים בזיכרון.
-       סשן מנהל מדלג על השליפה המלאה, ואז נשארים שלושה נציגים בלי פירוט חברות.
-       כאן תמיד נטענים כל תיקי היום אחרי הנחה, בלי לגעת בכרטיס הדשבורד. */
+    /* דוח המייל נשען על אותו סיכום של מסך המכירות.
+       לא מורידים תיקי לקוחות, ולא נוגעים בכרטיס הדשבורד. */
     async ensureMailTodaySalesLoaded(){
       const todayPack = this.getDashboardTodayRange();
       const dayKey = todayPack?.dayKey || this.toIsraelDateKey(new Date());
@@ -48134,20 +48238,47 @@ UsersGateUI.init();
         try { return await this._mailTodaySalesInflight; } catch(_e) { return false; }
       }
       const run = (async () => {
-        if(typeof Storage === "undefined" || typeof Storage.loadTodaySalesAfterDiscount !== "function") return false;
-        const res = await Storage.loadTodaySalesAfterDiscount(todayPack.range);
-        if(!res?.ok) return false;
+        const ok = await this.ensureDailySalesScreenLoaded(dayKey);
+        const pack = this._dailySalesScreenPack(dayKey);
+        if(!ok || !pack || pack.ok !== true) return false;
+        const report = this._dailySalesReportFromScreenRows(dayKey, pack.rows);
+        const byAgentMap = new Map();
+        (Array.isArray(report.groups) ? report.groups : []).forEach((g) => {
+          const sector = safeTrim(g?.sector);
+          if(sector !== "בריאות" && sector !== "סיכונים") return;
+          const mergeKey = dailySalesAgentMergeKey(g?.agentName, g?.agentIds);
+          if(!byAgentMap.has(mergeKey)){
+            byAgentMap.set(mergeKey, {
+              agentName: safeTrim(g?.agentName) || "נציג",
+              agentIds: Array.isArray(g?.agentIds) ? g.agentIds.map(safeTrim).filter(Boolean) : [],
+              health: 0,
+              prat: 0,
+              deals: 0
+            });
+          }
+          const agent = byAgentMap.get(mergeKey);
+          if(sector === "סיכונים") agent.prat += Number(g?.premium) || 0;
+          else agent.health += Number(g?.premium) || 0;
+          agent.deals += Number(g?.deals) || 0;
+        });
+        const byAgent = Array.from(byAgentMap.values()).map((agent) => ({
+          agentName: agent.agentName,
+          agentIds: agent.agentIds,
+          health: Math.round(agent.health * 100) / 100,
+          prat: Math.round(agent.prat * 100) / 100,
+          deals: agent.deals
+        }));
         this._mailTodaySalesCache = {
           ok: true,
           _mailFull: true,
           dayKey,
           at: Date.now(),
           afterDiscount: true,
-          totalPremium: Math.round((Number(res.netPremium) || 0) * 100) / 100,
-          totalPolicies: Number(res.soldPolicies) || 0,
-          newClients: Number(res.newClients) || 0,
-          breakdown: Array.isArray(res.companyBreakdown) ? res.companyBreakdown : [],
-          byAgent: Array.isArray(res.byAgent) ? res.byAgent : []
+          totalPremium: Math.round(byAgent.reduce((sum, agent) => sum + agent.health + agent.prat, 0) * 100) / 100,
+          totalPolicies: byAgent.reduce((sum, agent) => sum + agent.deals, 0),
+          newClients: byAgent.length,
+          breakdown: Array.isArray(report.companyBreakdown) ? report.companyBreakdown : [],
+          byAgent
         };
         return true;
       })();
@@ -48565,16 +48696,31 @@ UsersGateUI.init();
       const report = (forDate && typeof forDate === "object" && Array.isArray(forDate.groups))
         ? forDate
         : this.buildDailyAgentSalesReport(forDate);
-      let rows = this.dailySalesPresentPivotByAgent(report.groups);
-      let todayMetrics = null;
-      if(report.isToday){
-        try {
-          this.ensureTodaySalesServerOverlay?.();
-          todayMetrics = this.buildTodaySalesMetrics();
-        } catch(_e) { todayMetrics = null; }
-      }
+    let rows = this.dailySalesPresentPivotByAgent(report.groups);
+    let todayMetrics = null;
+    if(report.fromScreenRpc){
+      const monthly = Math.round(rows.reduce((sum, row) => sum + (Number(row.health) || 0) + (Number(row.prat) || 0), 0) * 100) / 100;
+      todayMetrics = {
+        totalPremium: monthly,
+        byAgent: rows.map((row) => ({
+          agentName: row.agentName,
+          agentIds: row.agentIds,
+          health: Number(row.health) || 0,
+          prat: Number(row.prat) || 0,
+          deals: Number(row.deals) || 0
+        })),
+        breakdown: Array.isArray(report.companyBreakdown) ? report.companyBreakdown : []
+      };
+    } else if(report.isToday && !report._screenLoading){
       try {
-        if(report.isToday && todayMetrics){
+        this.ensureTodaySalesServerOverlay?.();
+        todayMetrics = this.buildTodaySalesMetrics();
+      } catch(_e) { todayMetrics = null; }
+    }
+    try {
+      if(report.fromScreenRpc){
+        /* השורות כבר מסוכמות מהשרת. לא מחליפים אותן בתיקים חלקיים מהזיכרון. */
+      } else if(report.isToday && todayMetrics){
           const mailPack = this._mailTodaySalesPack();
           const picked = this.dailySalesTodaySoldAgentsForTable(
             Number(todayMetrics.totalPremium) || 0,
@@ -48663,7 +48809,7 @@ UsersGateUI.init();
       } catch(_e) {}
       const issuedPremium = this.dailySalesIssuedPremiumTotal();
       let officeBranches = this.dailySalesOfficeBranchTotals(rows);
-      if(report.isToday){
+      if(report.isToday && !report.fromScreenRpc){
         try {
           officeBranches = this.dailySalesTodayOfficeBranchTotals(healthSlice.premium, rows);
         } catch(_e) {}
@@ -49195,11 +49341,11 @@ UsersGateUI.init();
       }
       try {
         try { UI.renderSyncStatus?.("מרענן נתוני מכירות…", "warn"); } catch(_e) {}
-        const r = await Storage.loadSheets({ useCachedFallback: false });
-        if(r?.ok){
-          App.applyLoadResult(r, "נתוני מכירות עודכנו", { skipNavigation: true, skipLoginSideEffects: true });
-          try { Storage.scheduleFullIdbCacheSave(State.data); } catch(_e) {}
-          try { UI.renderSyncStatus?.("נתוני מכירות עודכנו", "ok", r.at); } catch(_e) {}
+        const dateKey = this.getDailySalesReportDateKey();
+        if(this._dailySalesScreenByKey) delete this._dailySalesScreenByKey[dateKey];
+        const ok = await this.ensureDailySalesScreenLoaded(dateKey, { force: true });
+        if(ok){
+          try { UI.renderSyncStatus?.("נתוני מכירות עודכנו", "ok"); } catch(_e) {}
         } else {
           try { UI.renderSyncStatus?.("רענון נכשל · מוצגים הנתונים האחרונים", "err"); } catch(_e) {}
         }
@@ -49227,36 +49373,21 @@ UsersGateUI.init();
       this._ensureDailySalesPageBound();
       try { this._scheduleMidnightReset(); } catch(_e) {}
       /* GI-SALES-DATE-FAST: שליפת «נמכר היום» רק כשהמסך על היום. */
+      /* GI-PAST-DAY-FULL: יום קודם נטען מהשרת אחרי הנחה, לא רק מהתיקים שכבר בזיכרון. */
       const selectedDayKey = this.getDailySalesReportDateKey();
-      const screenTodayKey = this.toIsraelDateKey(new Date());
-      if(selectedDayKey === screenTodayKey){
-        try { this.ensureTodaySalesServerOverlay(); } catch(_e) {}
-      } else {
-        /* GI-PAST-DAY-FULL: יום קודם נטען מהשרת אחרי הנחה, לא רק מהתיקים שכבר בזיכרון. */
-        const hadDay = !!this._selectedDaySalesPack(selectedDayKey);
-        void this.ensureSelectedDaySalesLoaded(selectedDayKey).then((ok) => {
-          if(!ok || hadDay) return;
-          if(this.getDailySalesReportDateKey() !== selectedDayKey) return;
-          if(this._selectedDaySalesRepaint) return;
-          this._selectedDaySalesRepaint = true;
-          this._dailyAgentsCacheKey = "";
-          this._dailyAgentsCache = null;
-          try { this.renderDailySalesPage(); } catch(_e) {}
-          this._selectedDaySalesRepaint = false;
-        }).catch(() => {});
-      }
+      const seenPackAt = Number(this._dailySalesScreenPack(selectedDayKey)?.at) || 0;
+      void this.ensureDailySalesScreenLoaded(selectedDayKey).then(() => {
+        const nextAt = Number(this._dailySalesScreenPack(selectedDayKey)?.at) || 0;
+        if(!nextAt || nextAt === seenPackAt) return;
+        if(this.getDailySalesReportDateKey() !== selectedDayKey) return;
+        if(this._dailySalesScreenRepaint) return;
+        this._dailySalesScreenRepaint = true;
+        this._dailyAgentsCacheKey = "";
+        this._dailyAgentsCache = null;
+        try { this.renderDailySalesPage(); } catch(_e) {}
+        this._dailySalesScreenRepaint = false;
+      }).catch(() => {});
       const report = this.buildDailyAgentSalesReport();
-      if(report.isToday){
-        const packAt = Number(this._mailTodaySalesCache?.at) || 0;
-        void this.ensureMailTodaySalesLoaded().then((ok) => {
-          if(!ok) return;
-          const nextAt = Number(this._mailTodaySalesCache?.at) || 0;
-          if(!nextAt || nextAt === packAt || this._mailTodaySalesRepaint) return;
-          this._mailTodaySalesRepaint = true;
-          try { this.renderDailySalesPage(); } catch(_e) {}
-          this._mailTodaySalesRepaint = false;
-        }).catch(() => {});
-      }
       const tab = this.getDailySalesSelectedSectorTab();
       const printView = this.dailySalesIsPrintViewTab(tab);
       const reportStyle = this.dailySalesIsReportStyleTab(tab);
@@ -49303,7 +49434,7 @@ UsersGateUI.init();
           : 0;
         const hasRealRows = tbody ? tbody.querySelectorAll("tr.giDailySalesPage__row").length > 0 : false;
         const nextEmpty = !(slice?.groups?.length) && !(Number(report?.groupTotalPremium) > 0) && !(Number(report?.totalPremium) > 0);
-        if(missing > 0 && nextEmpty){
+        if(nextEmpty && (report?._screenLoading || (missing > 0 && !report?.fromScreenRpc))){
           paintDateChrome();
           if(hasRealRows) return;
           if(kpisEl){ kpisEl.innerHTML = ""; kpisEl.hidden = true; }
@@ -71203,6 +71334,41 @@ const ClalRiskLifePdf = {
       return { ok: true, rows: Array.isArray(res.data) ? res.data : [] };
     } catch(err) {
       return { ok:false, error: String(err?.message || err), rows: [] };
+    }
+  };
+
+  Storage.loadDailySalesScreen = async function(range){
+    if(!range?.start || !range?.end) return { ok:false, error:"BAD_RANGE", rows: [] };
+    const scope = (typeof getServerListAgentScopeFilter === "function")
+      ? getServerListAgentScopeFilter() : null;
+    const args = {
+      p_start: new Date(range.start).toISOString(),
+      p_end:   new Date(range.end).toISOString(),
+      p_agent_ids:   scope?.ids?.length   ? scope.ids   : null,
+      p_agent_names: scope?.names?.length ? scope.names : null
+    };
+    const flightKey = [
+      args.p_start,
+      args.p_end,
+      Array.isArray(args.p_agent_ids) ? args.p_agent_ids.join("\n") : "",
+      Array.isArray(args.p_agent_names) ? args.p_agent_names.join("\n") : ""
+    ].join("|");
+    if(!this._dailySalesScreenFlights) this._dailySalesScreenFlights = Object.create(null);
+    if(this._dailySalesScreenFlights[flightKey]) return this._dailySalesScreenFlights[flightKey];
+    const run = (async () => {
+      try {
+        const client = this.getClient();
+        const res = await client.rpc("gi_daily_sales_screen", args);
+        if(res.error) throw res.error;
+        return { ok: true, rows: Array.isArray(res.data) ? res.data : [] };
+      } catch(err) {
+        return { ok:false, error: String(err?.message || err), rows: [] };
+      }
+    })();
+    this._dailySalesScreenFlights[flightKey] = run;
+    try { return await run; }
+    finally {
+      if(this._dailySalesScreenFlights[flightKey] === run) delete this._dailySalesScreenFlights[flightKey];
     }
   };
 
